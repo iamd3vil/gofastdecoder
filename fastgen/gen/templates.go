@@ -32,8 +32,8 @@ type {{.Name}} struct {
 // {{.Name}}Decoder decodes {{.Name}} messages. Reuse it across messages; its
 // dictionary state persists as the field operators require.
 type {{.Name}}Decoder struct {
-	pmap []byte
-{{range .Pmaps}}	{{.}} []byte
+{{if .NeedsTopPMAPBuf}}	pmap []byte
+{{end}}{{range .Pmaps}}	{{.}} []byte
 {{end}}{{range .Slots}}	{{.Name}} {{.Type}}
 {{end}}}
 {{- end -}}
@@ -41,29 +41,37 @@ type {{.Name}}Decoder struct {
 {{/* methodTop: a top-level template body. The presence map is supplied by the
 caller (Decode or the Router), which has already consumed the template-id bit. */}}
 {{- define "methodTop" -}}
-func (d *{{.Recv}}Decoder) {{.Name}}(r *fastcore.Reader, pmArg *fastcore.PMAP, m *{{.Struct}}) error {
-	pm := *pmArg
-	_ = pm
-{{range .Resets}}	m.{{.}} = false
+{{if eq .PMAPMode 0 -}}
+func (d *{{.Recv}}Decoder) {{.Name}}(r *fastcore.Reader, m *{{.Struct}}) error {
+{{else if eq .PMAPMode 1 -}}
+func (d *{{.Recv}}Decoder) {{.Name}}(r *fastcore.Reader, pm uint64, m *{{.Struct}}) error {
+	var pmBit bool
+{{else -}}
+func (d *{{.Recv}}Decoder) {{.Name}}(r *fastcore.Reader, pm *fastcore.PMAP, m *{{.Struct}}) error {
+{{end}}{{range .Resets}}	m.{{.}} = false
 {{end}}{{range .Steps}}{{.}}
 {{end}}	return nil
 }
 {{- end -}}
 
 {{/* methodNested: a group or sequence-element segment. A segment carries a
-presence map on the wire only when one of its fields needs a bit (§7.8.1):
-with a Buf it reads its own map into a dedicated buffer so it never clobbers
-a parent's PMAP; without one it decodes with an empty map (no field reads it,
-but the operator helpers take one by signature). */}}
+presence map on the wire only when one of its fields needs a bit (§7.8.1). */}}
 {{- define "methodNested" -}}
 func (d *{{.Recv}}Decoder) {{.Name}}(r *fastcore.Reader, m *{{.Struct}}) error {
-{{if .Buf}}	pm, err := r.ReadPMAP(d.{{.Buf}})
+{{if eq .PMAPMode 1}}	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return err
+		}
+	}
+	var pmBit bool
+{{else if eq .PMAPMode 2}}	pmVal, err := r.ReadPMAP(d.{{.Buf}})
 	if err != nil {
 		return err
 	}
-	d.{{.Buf}} = pm.Buffer()
-{{else}}	var pm fastcore.PMAP
-	_ = pm
+	d.{{.Buf}} = pmVal.Buffer()
+	pm := &pmVal
 {{end}}{{range .Resets}}	m.{{.}} = false
 {{end}}{{range .Steps}}{{.}}
 {{end}}	return nil
@@ -75,13 +83,25 @@ func (d *{{.Recv}}Decoder) {{.Name}}(r *fastcore.Reader, m *{{.Struct}}) error {
 // is already known and the stream carries no template-id framing; otherwise use
 // a Router.
 func (d *{{.Name}}Decoder) Decode(r *fastcore.Reader, m *{{.Name}}) error {
-	pm, err := r.ReadPMAP(d.pmap)
+{{if eq .PMAPMode 0}}	if err := r.SkipPMAP(); err != nil {
+		return err
+	}
+	return d.decode{{.Name}}(r, m)
+{{else if eq .PMAPMode 1}}	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return err
+		}
+	}
+	return d.decode{{.Name}}(r, pm, m)
+{{else}}	pm, err := r.ReadPMAP(d.pmap)
 	if err != nil {
 		return err
 	}
 	d.pmap = pm.Buffer()
 	return d.decode{{.Name}}(r, &pm, m)
-}
+{{end}}}
 
 // Reset returns the decoder's dictionary to the undefined state. Call it when a
 // FAST dictionary reset occurs (e.g. at the start of each datagram for a feed
@@ -111,8 +131,8 @@ type Message interface{ isFASTMessage() }
 // value before calling Decode again. This reuse is what keeps decoding
 // allocation-free.
 type Router struct {
-	pmap    []byte
-	tidSlot fastcore.UintSlot
+{{if not .UsePMAP64}}	pmap    []byte
+{{end}}	tidSlot fastcore.UintSlot
 
 	// ResetID is the template id of the feed's FAST reset control message
 	// (e.g. 120 for T7 MDI/EMDI). When non-zero and a message with this id is
@@ -134,23 +154,38 @@ func (rt *Router) Reset() {
 // message (see ResetID) it resets all dictionaries and returns (nil, nil); the
 // caller should treat a nil Message as a consumed control message and continue.
 func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
-	pm, err := r.ReadPMAP(rt.pmap)
+{{if .UsePMAP64}}	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return nil, err
+		}
+	}
+	tidBit := pm >= 1<<63
+	pm <<= 1
+	tid, _, err := fastcore.DecodeUintCopyBit(r, tidBit, false, false, 0, &rt.tidSlot)
+	if err != nil {
+		return nil, err
+	}
+{{else}}	pm, err := r.ReadPMAP(rt.pmap)
 	if err != nil {
 		return nil, err
 	}
 	rt.pmap = pm.Buffer()
-	tid, _, err := fastcore.DecodeUint(r, &pm, fastcore.OpCopy, fastcore.W32, false, false, 0, &rt.tidSlot)
+	tid, _, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &rt.tidSlot)
 	if err != nil {
 		return nil, err
 	}
-	if rt.ResetID != 0 && tid == uint64(rt.ResetID) {
+{{end}}	if rt.ResetID != 0 && tid == uint64(rt.ResetID) {
 		rt.Reset()
 		return nil, nil
 	}
 	switch tid {
 {{range .Templates}}	case {{.ID}}:
-		if err := rt.{{.Name}}Dec.decode{{.Name}}(r, &pm, &rt.{{.Name}}Msg); err != nil {
-			return nil, err
+{{if eq .PMAPMode 0}}		if err := rt.{{.Name}}Dec.decode{{.Name}}(r, &rt.{{.Name}}Msg); err != nil {
+{{else if eq .PMAPMode 1}}		if err := rt.{{.Name}}Dec.decode{{.Name}}(r, pm, &rt.{{.Name}}Msg); err != nil {
+{{else}}		if err := rt.{{.Name}}Dec.decode{{.Name}}(r, &pm, &rt.{{.Name}}Msg); err != nil {
+{{end}}			return nil, err
 		}
 		return &rt.{{.Name}}Msg, nil
 {{end}}	default:
@@ -160,7 +195,9 @@ func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
 {{- end -}}
 
 {{- define "fieldInt" -}}
-	if v, present, err := {{.Call}}; err != nil {
+{{if .PopPMAP}}	pmBit = pm >= 1<<63
+	pm <<= 1
+{{end}}	if v, present, err := {{.Call}}; err != nil {
 		return err
 	} else if present {
 {{if .IsTimestamp}}		m.{{.Field}} = fastcore.TimestampUTC(v, {{.Unit}})
@@ -170,8 +207,11 @@ func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
 {{- end -}}
 
 {{- define "fieldConstant" -}}
-{{if .Optional}}	if pm.Next() {
-		m.{{.Field}} = {{.Assign}}
+{{if .Optional}}{{if .UsePMAP64}}	pmBit = pm >= 1<<63
+	pm <<= 1
+	if pmBit {
+{{else}}	if pm.Next() {
+{{end}}		m.{{.Field}} = {{.Assign}}
 		m.Has{{.Field}} = true
 	}
 {{else}}	m.{{.Field}} = {{.Assign}}
@@ -179,7 +219,9 @@ func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
 {{- end -}}
 
 {{- define "fieldUint" -}}
-	if v, present, err := {{.Call}}; err != nil {
+{{if .PopPMAP}}	pmBit = pm >= 1<<63
+	pm <<= 1
+{{end}}	if v, present, err := {{.Call}}; err != nil {
 		return err
 	} else if present {
 		m.{{.Field}} = {{.Assign}}
@@ -204,7 +246,9 @@ const (
 {{- end -}}
 
 {{- define "fieldDecimal" -}}
-	if v, present, err := fastcore.DecodeDecimal(r, &pm, {{.Op}}, {{.Optional}}, {{.HasInit}}, fastcore.Decimal{Mant: {{.Mant}}, Exp: {{.Exp}}}, &d.{{.Slot}}); err != nil {
+{{if .PopPMAP}}	pmBit = pm >= 1<<63
+	pm <<= 1
+{{end}}	if v, present, err := {{.Call}}; err != nil {
 		return err
 	} else if present {
 		m.{{.Field}} = v
@@ -222,10 +266,14 @@ const (
 {{- end -}}
 
 {{- define "fieldDecimalIndividual" -}}
-	if exp, present, err := {{.ExpCall}}; err != nil {
+{{if .ExpPopPMAP}}	pmBit = pm >= 1<<63
+	pm <<= 1
+{{end}}	if exp, present, err := {{.ExpCall}}; err != nil {
 		return err
 	} else if present {
-		mant, _, merr := {{.MantCall}}
+{{if .MantPopPMAP}}		pmBit = pm >= 1<<63
+		pm <<= 1
+{{end}}		mant, _, merr := {{.MantCall}}
 		if merr != nil {
 			return merr
 		}
@@ -235,7 +283,9 @@ const (
 {{- end -}}
 
 {{- define "fieldBytes" -}}
-	if v, present, err := fastcore.DecodeBytes(r, &pm, {{.Op}}, {{.Kind}}, {{.Optional}}, {{.HasInit}}, {{.Init}}, &d.{{.Slot}}); err != nil {
+{{if .PopPMAP}}	pmBit = pm >= 1<<63
+	pm <<= 1
+{{end}}	if v, present, err := {{.Call}}; err != nil {
 		return err
 	} else if present {
 		m.{{.Field}} = {{.Assign}}
@@ -253,11 +303,31 @@ const (
 {{- end -}}
 
 {{- define "fieldBytesTail" -}}
-	if v, present, err := fastcore.DecodeASCIITail(r, &pm, {{.Optional}}, {{.HasInit}}, {{.Init}}, &d.{{.Slot}}); err != nil {
+{{if .PopPMAP}}	pmBit = pm >= 1<<63
+	pm <<= 1
+{{end}}	if v, present, err := {{.Call}}; err != nil {
 		return err
 	} else if present {
 		m.{{.Field}} = {{.Assign}}
 {{if .Optional}}		m.Has{{.Field}} = true
+{{end}}	}
+{{- end -}}
+
+{{/* bitgroup64: reads one <=63-bit SBIT entity into a uint64 and unpacks each
+fixed-width sub-field directly by shift and mask (FAST 1.2). */}}
+{{- define "bitgroup64" -}}
+	{
+		bgBits, bgN, ok := r.TryReadBitGroup64()
+		if !ok {
+			var err error
+			if bgBits, bgN, err = r.ReadBitGroup64(); err != nil {
+				return err
+			}
+		}
+		if bgN < {{.TotalWidth}} {
+			return fastcore.ErrEndOfStream
+		}
+{{range .Fields}}{{.}}
 {{end}}	}
 {{- end -}}
 
@@ -299,8 +369,11 @@ MSB-first across its data bits (FAST 1.2). */}}
 {{- end -}}
 
 {{- define "group" -}}
-{{if .Optional}}	if pm.Next() {
-		m.Has{{.Field}} = true
+{{if .Optional}}{{if .UsePMAP64}}	pmBit = pm >= 1<<63
+	pm <<= 1
+	if pmBit {
+{{else}}	if pm.Next() {
+{{end}}		m.Has{{.Field}} = true
 		if err := d.decode{{.Method}}(r, &m.{{.Field}}); err != nil {
 			return err
 		}
@@ -313,7 +386,9 @@ MSB-first across its data bits (FAST 1.2). */}}
 
 {{- define "sequence" -}}
 	{
-		n, present, err := {{.Call}}
+{{if .PopPMAP}}		pmBit = pm >= 1<<63
+		pm <<= 1
+{{end}}		n, present, err := {{.Call}}
 		if err != nil {
 			return err
 		}
@@ -345,8 +420,11 @@ MSB-first across its data bits (FAST 1.2). */}}
 
 {{- define "sequenceConstant" -}}
 	{
-{{if .Optional}}		present := pm.Next()
-{{else}}		present := true
+{{if .Optional}}{{if .UsePMAP64}}		pmBit = pm >= 1<<63
+		pm <<= 1
+		present := pmBit
+{{else}}		present := pm.Next()
+{{end}}{{else}}		present := true
 {{end}}		if present {
 			const n = {{.Len}}
 			if cap(m.{{.Field}}) < int(n) {

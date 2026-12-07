@@ -18,15 +18,12 @@ type Ext struct {
 // ExtDecoder decodes Ext messages. Reuse it across messages; its
 // dictionary state persists as the field operators require.
 type ExtDecoder struct {
-	pmap      []byte
 	s_ExtFlag fastcore.UintSlot
 	s_ExtWhen fastcore.IntSlot
 	s_ExtKind fastcore.UintSlot
 }
 
-func (d *ExtDecoder) decodeExt(r *fastcore.Reader, pmArg *fastcore.PMAP, m *Ext) error {
-	pm := *pmArg
-	_ = pm
+func (d *ExtDecoder) decodeExt(r *fastcore.Reader, m *Ext) error {
 	if v, present, err := fastcore.DecodeUintNone(r, false); err != nil {
 		return err
 	} else if present {
@@ -49,12 +46,10 @@ func (d *ExtDecoder) decodeExt(r *fastcore.Reader, pmArg *fastcore.PMAP, m *Ext)
 // is already known and the stream carries no template-id framing; otherwise use
 // a Router.
 func (d *ExtDecoder) Decode(r *fastcore.Reader, m *Ext) error {
-	pm, err := r.ReadPMAP(d.pmap)
-	if err != nil {
+	if err := r.SkipPMAP(); err != nil {
 		return err
 	}
-	d.pmap = pm.Buffer()
-	return d.decodeExt(r, &pm, m)
+	return d.decodeExt(r, m)
 }
 
 // Reset returns the decoder's dictionary to the undefined state. Call it when a
@@ -91,7 +86,6 @@ type Message interface{ isFASTMessage() }
 // value before calling Decode again. This reuse is what keeps decoding
 // allocation-free.
 type Router struct {
-	pmap    []byte
 	tidSlot fastcore.UintSlot
 
 	// ResetID is the template id of the feed's FAST reset control message
@@ -114,12 +108,16 @@ func (rt *Router) Reset() {
 // message (see ResetID) it resets all dictionaries and returns (nil, nil); the
 // caller should treat a nil Message as a consumed control message and continue.
 func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
-	pm, err := r.ReadPMAP(rt.pmap)
-	if err != nil {
-		return nil, err
+	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return nil, err
+		}
 	}
-	rt.pmap = pm.Buffer()
-	tid, _, err := fastcore.DecodeUint(r, &pm, fastcore.OpCopy, fastcore.W32, false, false, 0, &rt.tidSlot)
+	tidBit := pm >= 1<<63
+	pm <<= 1
+	tid, _, err := fastcore.DecodeUintCopyBit(r, tidBit, false, false, 0, &rt.tidSlot)
 	if err != nil {
 		return nil, err
 	}
@@ -129,7 +127,7 @@ func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
 	}
 	switch tid {
 	case 3:
-		if err := rt.ExtDec.decodeExt(r, &pm, &rt.ExtMsg); err != nil {
+		if err := rt.ExtDec.decodeExt(r, &rt.ExtMsg); err != nil {
 			return nil, err
 		}
 		return &rt.ExtMsg, nil

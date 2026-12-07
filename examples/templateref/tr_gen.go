@@ -15,14 +15,14 @@ type Common struct {
 // CommonDecoder decodes Common messages. Reuse it across messages; its
 // dictionary state persists as the field operators require.
 type CommonDecoder struct {
-	pmap           []byte
 	s_CommonSeqNum fastcore.UintSlot
 }
 
-func (d *CommonDecoder) decodeCommon(r *fastcore.Reader, pmArg *fastcore.PMAP, m *Common) error {
-	pm := *pmArg
-	_ = pm
-	if v, present, err := fastcore.DecodeUintIncrement(r, &pm, fastcore.W32, false, false, 0, &d.s_CommonSeqNum); err != nil {
+func (d *CommonDecoder) decodeCommon(r *fastcore.Reader, pm uint64, m *Common) error {
+	var pmBit bool
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, false, false, 0, &d.s_CommonSeqNum); err != nil {
 		return err
 	} else if present {
 		m.SeqNum = v
@@ -34,12 +34,14 @@ func (d *CommonDecoder) decodeCommon(r *fastcore.Reader, pmArg *fastcore.PMAP, m
 // is already known and the stream carries no template-id framing; otherwise use
 // a Router.
 func (d *CommonDecoder) Decode(r *fastcore.Reader, m *Common) error {
-	pm, err := r.ReadPMAP(d.pmap)
-	if err != nil {
-		return err
+	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return err
+		}
 	}
-	d.pmap = pm.Buffer()
-	return d.decodeCommon(r, &pm, m)
+	return d.decodeCommon(r, pm, m)
 }
 
 // Reset returns the decoder's dictionary to the undefined state. Call it when a
@@ -61,20 +63,22 @@ type Msg struct {
 // MsgDecoder decodes Msg messages. Reuse it across messages; its
 // dictionary state persists as the field operators require.
 type MsgDecoder struct {
-	pmap        []byte
 	s_MsgMsgID  fastcore.UintSlot
 	s_MsgSeqNum fastcore.UintSlot
 }
 
-func (d *MsgDecoder) decodeMsg(r *fastcore.Reader, pmArg *fastcore.PMAP, m *Msg) error {
-	pm := *pmArg
-	_ = pm
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_MsgMsgID); err != nil {
+func (d *MsgDecoder) decodeMsg(r *fastcore.Reader, pm uint64, m *Msg) error {
+	var pmBit bool
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_MsgMsgID); err != nil {
 		return err
 	} else if present {
 		m.MsgID = v
 	}
-	if v, present, err := fastcore.DecodeUintIncrement(r, &pm, fastcore.W32, false, false, 0, &d.s_MsgSeqNum); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, false, false, 0, &d.s_MsgSeqNum); err != nil {
 		return err
 	} else if present {
 		m.SeqNum = v
@@ -86,12 +90,14 @@ func (d *MsgDecoder) decodeMsg(r *fastcore.Reader, pmArg *fastcore.PMAP, m *Msg)
 // is already known and the stream carries no template-id framing; otherwise use
 // a Router.
 func (d *MsgDecoder) Decode(r *fastcore.Reader, m *Msg) error {
-	pm, err := r.ReadPMAP(d.pmap)
-	if err != nil {
-		return err
+	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return err
+		}
 	}
-	d.pmap = pm.Buffer()
-	return d.decodeMsg(r, &pm, m)
+	return d.decodeMsg(r, pm, m)
 }
 
 // Reset returns the decoder's dictionary to the undefined state. Call it when a
@@ -119,16 +125,15 @@ type Wrap struct {
 // WrapDecoder decodes Wrap messages. Reuse it across messages; its
 // dictionary state persists as the field operators require.
 type WrapDecoder struct {
-	pmap            []byte
-	pmap_WrapHdr    []byte
 	s_WrapMsgID     fastcore.UintSlot
 	s_WrapHdrSeqNum fastcore.UintSlot
 }
 
-func (d *WrapDecoder) decodeWrap(r *fastcore.Reader, pmArg *fastcore.PMAP, m *Wrap) error {
-	pm := *pmArg
-	_ = pm
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_WrapMsgID); err != nil {
+func (d *WrapDecoder) decodeWrap(r *fastcore.Reader, pm uint64, m *Wrap) error {
+	var pmBit bool
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_WrapMsgID); err != nil {
 		return err
 	} else if present {
 		m.MsgID = v
@@ -140,12 +145,17 @@ func (d *WrapDecoder) decodeWrap(r *fastcore.Reader, pmArg *fastcore.PMAP, m *Wr
 	return nil
 }
 func (d *WrapDecoder) decodeWrapHdr(r *fastcore.Reader, m *WrapHdr) error {
-	pm, err := r.ReadPMAP(d.pmap_WrapHdr)
-	if err != nil {
-		return err
+	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return err
+		}
 	}
-	d.pmap_WrapHdr = pm.Buffer()
-	if v, present, err := fastcore.DecodeUintIncrement(r, &pm, fastcore.W32, false, false, 0, &d.s_WrapHdrSeqNum); err != nil {
+	var pmBit bool
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, false, false, 0, &d.s_WrapHdrSeqNum); err != nil {
 		return err
 	} else if present {
 		m.SeqNum = v
@@ -157,12 +167,14 @@ func (d *WrapDecoder) decodeWrapHdr(r *fastcore.Reader, m *WrapHdr) error {
 // is already known and the stream carries no template-id framing; otherwise use
 // a Router.
 func (d *WrapDecoder) Decode(r *fastcore.Reader, m *Wrap) error {
-	pm, err := r.ReadPMAP(d.pmap)
-	if err != nil {
-		return err
+	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return err
+		}
 	}
-	d.pmap = pm.Buffer()
-	return d.decodeWrap(r, &pm, m)
+	return d.decodeWrap(r, pm, m)
 }
 
 // Reset returns the decoder's dictionary to the undefined state. Call it when a
@@ -189,7 +201,6 @@ type Message interface{ isFASTMessage() }
 // value before calling Decode again. This reuse is what keeps decoding
 // allocation-free.
 type Router struct {
-	pmap    []byte
 	tidSlot fastcore.UintSlot
 
 	// ResetID is the template id of the feed's FAST reset control message
@@ -218,12 +229,16 @@ func (rt *Router) Reset() {
 // message (see ResetID) it resets all dictionaries and returns (nil, nil); the
 // caller should treat a nil Message as a consumed control message and continue.
 func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
-	pm, err := r.ReadPMAP(rt.pmap)
-	if err != nil {
-		return nil, err
+	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return nil, err
+		}
 	}
-	rt.pmap = pm.Buffer()
-	tid, _, err := fastcore.DecodeUint(r, &pm, fastcore.OpCopy, fastcore.W32, false, false, 0, &rt.tidSlot)
+	tidBit := pm >= 1<<63
+	pm <<= 1
+	tid, _, err := fastcore.DecodeUintCopyBit(r, tidBit, false, false, 0, &rt.tidSlot)
 	if err != nil {
 		return nil, err
 	}
@@ -233,17 +248,17 @@ func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
 	}
 	switch tid {
 	case 100:
-		if err := rt.CommonDec.decodeCommon(r, &pm, &rt.CommonMsg); err != nil {
+		if err := rt.CommonDec.decodeCommon(r, pm, &rt.CommonMsg); err != nil {
 			return nil, err
 		}
 		return &rt.CommonMsg, nil
 	case 7:
-		if err := rt.MsgDec.decodeMsg(r, &pm, &rt.MsgMsg); err != nil {
+		if err := rt.MsgDec.decodeMsg(r, pm, &rt.MsgMsg); err != nil {
 			return nil, err
 		}
 		return &rt.MsgMsg, nil
 	case 9:
-		if err := rt.WrapDec.decodeWrap(r, &pm, &rt.WrapMsg); err != nil {
+		if err := rt.WrapDec.decodeWrap(r, pm, &rt.WrapMsg); err != nil {
 			return nil, err
 		}
 		return &rt.WrapMsg, nil

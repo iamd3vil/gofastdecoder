@@ -34,7 +34,6 @@ type MarketData struct {
 // MarketDataDecoder decodes MarketData messages. Reuse it across messages; its
 // dictionary state persists as the field operators require.
 type MarketDataDecoder struct {
-	pmap                             []byte
 	s_MarketDataSeqNum               fastcore.UintSlot
 	s_MarketDataSendingTime          fastcore.UintSlot
 	s_MarketDataSymbol               fastcore.BytesSlot
@@ -48,9 +47,7 @@ type MarketDataDecoder struct {
 	s_MarketDataEntriesElemSize      fastcore.UintSlot
 }
 
-func (d *MarketDataDecoder) decodeMarketData(r *fastcore.Reader, pmArg *fastcore.PMAP, m *MarketData) error {
-	pm := *pmArg
-	_ = pm
+func (d *MarketDataDecoder) decodeMarketData(r *fastcore.Reader, m *MarketData) error {
 	if v, present, err := fastcore.DecodeUintNone(r, false); err != nil {
 		return err
 	} else if present {
@@ -61,12 +58,12 @@ func (d *MarketDataDecoder) decodeMarketData(r *fastcore.Reader, pmArg *fastcore
 	} else if present {
 		m.SendingTime = v
 	}
-	if v, present, err := fastcore.DecodeBytes(r, &pm, fastcore.OpNone, fastcore.ASCIIKind, false, false, nil, &d.s_MarketDataSymbol); err != nil {
+	if v, present, err := fastcore.DecodeBytesBit(r, false, fastcore.OpNone, fastcore.ASCIIKind, false, false, nil, &d.s_MarketDataSymbol); err != nil {
 		return err
 	} else if present {
 		m.Symbol = string(v)
 	}
-	if v, present, err := fastcore.DecodeDecimal(r, &pm, fastcore.OpNone, false, false, fastcore.Decimal{Mant: 0, Exp: 0}, &d.s_MarketDataPrice); err != nil {
+	if v, present, err := fastcore.DecodeDecimalBit(r, false, fastcore.OpNone, false, false, fastcore.Decimal{Mant: 0, Exp: 0}, &d.s_MarketDataPrice); err != nil {
 		return err
 	} else if present {
 		m.Price = v
@@ -107,14 +104,12 @@ func (d *MarketDataDecoder) decodeMarketData(r *fastcore.Reader, pmArg *fastcore
 	return nil
 }
 func (d *MarketDataDecoder) decodeMarketDataStats(r *fastcore.Reader, m *MarketDataStats) error {
-	var pm fastcore.PMAP
-	_ = pm
 	if v, present, err := fastcore.DecodeUintNone(r, false); err != nil {
 		return err
 	} else if present {
 		m.BidCount = v
 	}
-	if v, present, err := fastcore.DecodeBytes(r, &pm, fastcore.OpNone, fastcore.ByteVectorKind, false, false, nil, &d.s_MarketDataStatsPayload); err != nil {
+	if v, present, err := fastcore.DecodeBytesBit(r, false, fastcore.OpNone, fastcore.ByteVectorKind, false, false, nil, &d.s_MarketDataStatsPayload); err != nil {
 		return err
 	} else if present {
 		m.Payload = v
@@ -122,19 +117,17 @@ func (d *MarketDataDecoder) decodeMarketDataStats(r *fastcore.Reader, m *MarketD
 	return nil
 }
 func (d *MarketDataDecoder) decodeMarketDataEntriesElem(r *fastcore.Reader, m *MarketDataEntriesElem) error {
-	var pm fastcore.PMAP
-	_ = pm
 	if v, present, err := fastcore.DecodeUintNone(r, false); err != nil {
 		return err
 	} else if present {
 		m.Action = v
 	}
-	if v, present, err := fastcore.DecodeBytes(r, &pm, fastcore.OpNone, fastcore.ASCIIKind, false, false, nil, &d.s_MarketDataEntriesElemEntryType); err != nil {
+	if v, present, err := fastcore.DecodeBytesBit(r, false, fastcore.OpNone, fastcore.ASCIIKind, false, false, nil, &d.s_MarketDataEntriesElemEntryType); err != nil {
 		return err
 	} else if present {
 		m.EntryType = string(v)
 	}
-	if v, present, err := fastcore.DecodeDecimal(r, &pm, fastcore.OpNone, false, false, fastcore.Decimal{Mant: 0, Exp: 0}, &d.s_MarketDataEntriesElemEntryPx); err != nil {
+	if v, present, err := fastcore.DecodeDecimalBit(r, false, fastcore.OpNone, false, false, fastcore.Decimal{Mant: 0, Exp: 0}, &d.s_MarketDataEntriesElemEntryPx); err != nil {
 		return err
 	} else if present {
 		m.EntryPx = v
@@ -151,12 +144,10 @@ func (d *MarketDataDecoder) decodeMarketDataEntriesElem(r *fastcore.Reader, m *M
 // is already known and the stream carries no template-id framing; otherwise use
 // a Router.
 func (d *MarketDataDecoder) Decode(r *fastcore.Reader, m *MarketData) error {
-	pm, err := r.ReadPMAP(d.pmap)
-	if err != nil {
+	if err := r.SkipPMAP(); err != nil {
 		return err
 	}
-	d.pmap = pm.Buffer()
-	return d.decodeMarketData(r, &pm, m)
+	return d.decodeMarketData(r, m)
 }
 
 // Reset returns the decoder's dictionary to the undefined state. Call it when a
@@ -192,7 +183,6 @@ type Message interface{ isFASTMessage() }
 // value before calling Decode again. This reuse is what keeps decoding
 // allocation-free.
 type Router struct {
-	pmap    []byte
 	tidSlot fastcore.UintSlot
 
 	// ResetID is the template id of the feed's FAST reset control message
@@ -215,12 +205,16 @@ func (rt *Router) Reset() {
 // message (see ResetID) it resets all dictionaries and returns (nil, nil); the
 // caller should treat a nil Message as a consumed control message and continue.
 func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
-	pm, err := r.ReadPMAP(rt.pmap)
-	if err != nil {
-		return nil, err
+	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return nil, err
+		}
 	}
-	rt.pmap = pm.Buffer()
-	tid, _, err := fastcore.DecodeUint(r, &pm, fastcore.OpCopy, fastcore.W32, false, false, 0, &rt.tidSlot)
+	tidBit := pm >= 1<<63
+	pm <<= 1
+	tid, _, err := fastcore.DecodeUintCopyBit(r, tidBit, false, false, 0, &rt.tidSlot)
 	if err != nil {
 		return nil, err
 	}
@@ -230,7 +224,7 @@ func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
 	}
 	switch tid {
 	case 100:
-		if err := rt.MarketDataDec.decodeMarketData(r, &pm, &rt.MarketDataMsg); err != nil {
+		if err := rt.MarketDataDec.decodeMarketData(r, &rt.MarketDataMsg); err != nil {
 			return nil, err
 		}
 		return &rt.MarketDataMsg, nil

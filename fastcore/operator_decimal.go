@@ -43,6 +43,15 @@ func (r *Reader) ReadNullableScaledNumber() (d Decimal, null bool, err error) {
 // individual exponent/mantissa operators) under op. Delta is handled by
 // DecodeDecimalDelta; this covers none/constant/default/copy.
 func DecodeDecimal(r *Reader, pm *PMAP, op Operator, optional, hasInitial bool, initial Decimal, slot *DecimalSlot) (val Decimal, present bool, err error) {
+	var pmBit bool
+	if op == OpDefault || op == OpCopy || (op == OpConstant && optional) {
+		pmBit = pm.Next()
+	}
+	return DecodeDecimalBit(r, pmBit, op, optional, hasInitial, initial, slot)
+}
+
+// DecodeDecimalBit is DecodeDecimal with an already-extracted presence-map bit.
+func DecodeDecimalBit(r *Reader, pmBit bool, op Operator, optional, hasInitial bool, initial Decimal, slot *DecimalSlot) (val Decimal, present bool, err error) {
 	switch op {
 	case OpNone:
 		if optional {
@@ -56,13 +65,13 @@ func DecodeDecimal(r *Reader, pm *PMAP, op Operator, optional, hasInitial bool, 
 		return d, err == nil, err
 
 	case OpConstant:
-		if !optional || pm.Next() {
+		if !optional || pmBit {
 			return initial, true, nil
 		}
 		return Decimal{}, false, nil
 
 	case OpDefault:
-		if pm.Next() {
+		if pmBit {
 			if optional {
 				d, null, err := r.ReadNullableScaledNumber()
 				if err != nil || null {
@@ -82,7 +91,7 @@ func DecodeDecimal(r *Reader, pm *PMAP, op Operator, optional, hasInitial bool, 
 		return Decimal{}, false, ErrD5
 
 	case OpCopy:
-		if pm.Next() {
+		if pmBit {
 			if optional {
 				d, null, err := r.ReadNullableScaledNumber()
 				if err != nil {

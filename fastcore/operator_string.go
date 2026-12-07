@@ -35,6 +35,15 @@ func (r *Reader) readBytesValue(kind BytesKind, optional bool) (val []byte, null
 // default/copy. Delta and tail have dedicated functions (DecodeASCIIDelta,
 // DecodeUnicodeDelta, DecodeASCIITail) because their wire/combine logic differs.
 func DecodeBytes(r *Reader, pm *PMAP, op Operator, kind BytesKind, optional, hasInitial bool, initial []byte, slot *BytesSlot) (val []byte, present bool, err error) {
+	var pmBit bool
+	if op == OpDefault || op == OpCopy || (op == OpConstant && optional) {
+		pmBit = pm.Next()
+	}
+	return DecodeBytesBit(r, pmBit, op, kind, optional, hasInitial, initial, slot)
+}
+
+// DecodeBytesBit is DecodeBytes with an already-extracted presence-map bit.
+func DecodeBytesBit(r *Reader, pmBit bool, op Operator, kind BytesKind, optional, hasInitial bool, initial []byte, slot *BytesSlot) (val []byte, present bool, err error) {
 	switch op {
 	case OpNone:
 		v, null, err := r.readBytesValue(kind, optional)
@@ -44,13 +53,13 @@ func DecodeBytes(r *Reader, pm *PMAP, op Operator, kind BytesKind, optional, has
 		return v, true, nil
 
 	case OpConstant:
-		if !optional || pm.Next() {
+		if !optional || pmBit {
 			return initial, true, nil
 		}
 		return nil, false, nil
 
 	case OpDefault:
-		if pm.Next() {
+		if pmBit {
 			v, null, err := r.readBytesValue(kind, optional)
 			if err != nil || (optional && null) {
 				return nil, false, err
@@ -66,7 +75,7 @@ func DecodeBytes(r *Reader, pm *PMAP, op Operator, kind BytesKind, optional, has
 		return nil, false, ErrD5
 
 	case OpCopy:
-		if pm.Next() {
+		if pmBit {
 			v, null, err := r.readBytesValue(kind, optional)
 			if err != nil {
 				return nil, false, err
@@ -216,7 +225,12 @@ func applyTail(base, tail []byte) []byte {
 
 // DecodeASCIITail decodes an ASCII string field under the tail operator.
 func DecodeASCIITail(r *Reader, pm *PMAP, optional, hasInitial bool, initial []byte, slot *BytesSlot) (val []byte, present bool, err error) {
-	if pm.Next() { // tail value present in stream
+	return DecodeASCIITailBit(r, pm.Next(), optional, hasInitial, initial, slot)
+}
+
+// DecodeASCIITailBit is DecodeASCIITail with an already-extracted presence-map bit.
+func DecodeASCIITailBit(r *Reader, pmBit, optional, hasInitial bool, initial []byte, slot *BytesSlot) (val []byte, present bool, err error) {
+	if pmBit { // tail value present in stream
 		part, null, err := r.readASCIIBytes(optional)
 		if err != nil {
 			return nil, false, err

@@ -18,26 +18,23 @@ type MDPacketHeader struct {
 // MDPacketHeaderDecoder decodes MDPacketHeader messages. Reuse it across messages; its
 // dictionary state persists as the field operators require.
 type MDPacketHeaderDecoder struct {
-	pmap                         []byte
 	s_MDPacketHeaderSenderCompID fastcore.UintSlot
 	s_MDPacketHeaderPacketSeqNum fastcore.BytesSlot
 	s_MDPacketHeaderSendingTime  fastcore.BytesSlot
 }
 
-func (d *MDPacketHeaderDecoder) decodeMDPacketHeader(r *fastcore.Reader, pmArg *fastcore.PMAP, m *MDPacketHeader) error {
-	pm := *pmArg
-	_ = pm
+func (d *MDPacketHeaderDecoder) decodeMDPacketHeader(r *fastcore.Reader, m *MDPacketHeader) error {
 	if v, present, err := fastcore.DecodeUintNone(r, false); err != nil {
 		return err
 	} else if present {
 		m.SenderCompID = v
 	}
-	if v, present, err := fastcore.DecodeBytes(r, &pm, fastcore.OpNone, fastcore.ByteVectorKind, false, false, nil, &d.s_MDPacketHeaderPacketSeqNum); err != nil {
+	if v, present, err := fastcore.DecodeBytesBit(r, false, fastcore.OpNone, fastcore.ByteVectorKind, false, false, nil, &d.s_MDPacketHeaderPacketSeqNum); err != nil {
 		return err
 	} else if present {
 		m.PacketSeqNum = v
 	}
-	if v, present, err := fastcore.DecodeBytes(r, &pm, fastcore.OpNone, fastcore.ByteVectorKind, false, false, nil, &d.s_MDPacketHeaderSendingTime); err != nil {
+	if v, present, err := fastcore.DecodeBytesBit(r, false, fastcore.OpNone, fastcore.ByteVectorKind, false, false, nil, &d.s_MDPacketHeaderSendingTime); err != nil {
 		return err
 	} else if present {
 		m.SendingTime = v
@@ -49,12 +46,10 @@ func (d *MDPacketHeaderDecoder) decodeMDPacketHeader(r *fastcore.Reader, pmArg *
 // is already known and the stream carries no template-id framing; otherwise use
 // a Router.
 func (d *MDPacketHeaderDecoder) Decode(r *fastcore.Reader, m *MDPacketHeader) error {
-	pm, err := r.ReadPMAP(d.pmap)
-	if err != nil {
+	if err := r.SkipPMAP(); err != nil {
 		return err
 	}
-	d.pmap = pm.Buffer()
-	return d.decodeMDPacketHeader(r, &pm, m)
+	return d.decodeMDPacketHeader(r, m)
 }
 
 // Reset returns the decoder's dictionary to the undefined state. Call it when a
@@ -89,7 +84,6 @@ type ProductStateChange struct {
 // ProductStateChangeDecoder decodes ProductStateChange messages. Reuse it across messages; its
 // dictionary state persists as the field operators require.
 type ProductStateChangeDecoder struct {
-	pmap                                    []byte
 	s_ProductStateChangeMsgSeqNum           fastcore.UintSlot
 	s_ProductStateChangeSenderCompID        fastcore.UintSlot
 	s_ProductStateChangeMarketSegmentID     fastcore.UintSlot
@@ -102,29 +96,36 @@ type ProductStateChangeDecoder struct {
 	s_ProductStateChangeTESTradSesStatus    fastcore.UintSlot
 }
 
-func (d *ProductStateChangeDecoder) decodeProductStateChange(r *fastcore.Reader, pmArg *fastcore.PMAP, m *ProductStateChange) error {
-	pm := *pmArg
-	_ = pm
+func (d *ProductStateChangeDecoder) decodeProductStateChange(r *fastcore.Reader, pm uint64, m *ProductStateChange) error {
+	var pmBit bool
 	m.HasMarketCondition = false
 	m.HasTESTradSesStatus = false
 	m.MsgType = "h"
 
-	if v, present, err := fastcore.DecodeUintIncrement(r, &pm, fastcore.W32, false, false, 0, &d.s_ProductStateChangeMsgSeqNum); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, false, false, 0, &d.s_ProductStateChangeMsgSeqNum); err != nil {
 		return err
 	} else if present {
 		m.MsgSeqNum = v
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_ProductStateChangeSenderCompID); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_ProductStateChangeSenderCompID); err != nil {
 		return err
 	} else if present {
 		m.SenderCompID = v
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_ProductStateChangeMarketSegmentID); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_ProductStateChangeMarketSegmentID); err != nil {
 		return err
 	} else if present {
 		m.MarketSegmentID = v
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, false, true, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 0); err != nil {
 		return err
 	} else if present {
 		m.TradingSessionID = TradingSessionID(v)
@@ -139,13 +140,17 @@ func (d *ProductStateChangeDecoder) decodeProductStateChange(r *fastcore.Reader,
 	} else if present {
 		m.TradSesStatus = TradSesStatus(v)
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, true, true, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, true, 0); err != nil {
 		return err
 	} else if present {
 		m.MarketCondition = MarketCondition(v)
 		m.HasMarketCondition = true
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, false, true, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 0); err != nil {
 		return err
 	} else if present {
 		m.FastMarketIndicator = FastMarketIndicator(v)
@@ -168,12 +173,14 @@ func (d *ProductStateChangeDecoder) decodeProductStateChange(r *fastcore.Reader,
 // is already known and the stream carries no template-id framing; otherwise use
 // a Router.
 func (d *ProductStateChangeDecoder) Decode(r *fastcore.Reader, m *ProductStateChange) error {
-	pm, err := r.ReadPMAP(d.pmap)
-	if err != nil {
-		return err
+	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return err
+		}
 	}
-	d.pmap = pm.Buffer()
-	return d.decodeProductStateChange(r, &pm, m)
+	return d.decodeProductStateChange(r, pm, m)
 }
 
 // Reset returns the decoder's dictionary to the undefined state. Call it when a
@@ -237,8 +244,6 @@ type MassInstrumentStateChange struct {
 // MassInstrumentStateChangeDecoder decodes MassInstrumentStateChange messages. Reuse it across messages; its
 // dictionary state persists as the field operators require.
 type MassInstrumentStateChangeDecoder struct {
-	pmap                                                               []byte
-	pmap_MassInstrumentStateChangeSecMassStatGrpElem                   []byte
 	s_MassInstrumentStateChangeMsgSeqNum                               fastcore.UintSlot
 	s_MassInstrumentStateChangeSenderCompID                            fastcore.UintSlot
 	s_MassInstrumentStateChangeMarketSegmentID                         fastcore.UintSlot
@@ -262,63 +267,82 @@ type MassInstrumentStateChangeDecoder struct {
 	s_MassInstrumentStateChangeSecMassStatGrpElemTESSecurityStatus     fastcore.UintSlot
 }
 
-func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChange(r *fastcore.Reader, pmArg *fastcore.PMAP, m *MassInstrumentStateChange) error {
-	pm := *pmArg
-	_ = pm
+func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChange(r *fastcore.Reader, pm uint64, m *MassInstrumentStateChange) error {
+	var pmBit bool
 	m.HasSecurityMassTradingStatus = false
 	m.HasSecurityMassTradingEvent = false
 	m.HasMassSoldOutIndicator = false
 	m.HasTESSecurityMassStatus = false
 	m.MsgType = "CO"
 
-	if v, present, err := fastcore.DecodeUintIncrement(r, &pm, fastcore.W32, false, false, 0, &d.s_MassInstrumentStateChangeMsgSeqNum); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, false, false, 0, &d.s_MassInstrumentStateChangeMsgSeqNum); err != nil {
 		return err
 	} else if present {
 		m.MsgSeqNum = v
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_MassInstrumentStateChangeSenderCompID); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_MassInstrumentStateChangeSenderCompID); err != nil {
 		return err
 	} else if present {
 		m.SenderCompID = v
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_MassInstrumentStateChangeMarketSegmentID); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_MassInstrumentStateChangeMarketSegmentID); err != nil {
 		return err
 	} else if present {
 		m.MarketSegmentID = v
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_MassInstrumentStateChangeInstrumentScopeProductComplex); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_MassInstrumentStateChangeInstrumentScopeProductComplex); err != nil {
 		return err
 	} else if present {
 		m.InstrumentScopeProductComplex = ProductComplex(v)
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, false, true, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 0); err != nil {
 		return err
 	} else if present {
 		m.SecurityMassStatus = SecurityStatus(v)
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, true, false, 0, &d.s_MassInstrumentStateChangeSecurityMassTradingStatus); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, true, false, 0, &d.s_MassInstrumentStateChangeSecurityMassTradingStatus); err != nil {
 		return err
 	} else if present {
 		m.SecurityMassTradingStatus = SecurityTradingStatus(v)
 		m.HasSecurityMassTradingStatus = true
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, false, true, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 0); err != nil {
 		return err
 	} else if present {
 		m.MassMarketCondition = MarketCondition(v)
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, false, true, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 0); err != nil {
 		return err
 	} else if present {
 		m.FastMarketIndicator = FastMarketIndicator(v)
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, true, false, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
 		return err
 	} else if present {
 		m.SecurityMassTradingEvent = SecurityTradingEvent(v)
 		m.HasSecurityMassTradingEvent = true
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, true, false, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
 		return err
 	} else if present {
 		m.MassSoldOutIndicator = SoldOutIndicator(v)
@@ -329,14 +353,18 @@ func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChange(r *fa
 	} else if present {
 		m.TransactTime = fastcore.TimestampUTC(v, fastcore.UnitNanosecond)
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, true, true, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, true, 0); err != nil {
 		return err
 	} else if present {
 		m.TESSecurityMassStatus = SecurityStatus(v)
 		m.HasTESSecurityMassStatus = true
 	}
 	{
-		n, present, err := fastcore.DecodeUintDefault(r, &pm, false, true, 0)
+		pmBit = pm >= 1<<63
+		pm <<= 1
+		n, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 0)
 		if err != nil {
 			return err
 		}
@@ -364,7 +392,9 @@ func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChange(r *fa
 			m.SecMassStatGrp = m.SecMassStatGrp[:0]
 		}
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, false, true, 1); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 1); err != nil {
 		return err
 	} else if present {
 		m.LastFragment = LastFragment(v)
@@ -372,11 +402,14 @@ func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChange(r *fa
 	return nil
 }
 func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChangeSecMassStatGrpElem(r *fastcore.Reader, m *MassInstrumentStateChangeSecMassStatGrpElem) error {
-	pm, err := r.ReadPMAP(d.pmap_MassInstrumentStateChangeSecMassStatGrpElem)
-	if err != nil {
-		return err
+	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return err
+		}
 	}
-	d.pmap_MassInstrumentStateChangeSecMassStatGrpElem = pm.Buffer()
+	var pmBit bool
 	m.HasSecurityTradingStatus = false
 	m.HasSecurityTradingEvent = false
 	m.HasSoldOutIndicator = false
@@ -388,35 +421,47 @@ func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChangeSecMas
 	}
 	m.SecurityIDSource = "M"
 
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, false, true, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 0); err != nil {
 		return err
 	} else if present {
 		m.SecurityStatus = SecurityStatus(v)
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, true, false, 0, &d.s_MassInstrumentStateChangeSecMassStatGrpElemSecurityTradingStatus); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, true, false, 0, &d.s_MassInstrumentStateChangeSecMassStatGrpElemSecurityTradingStatus); err != nil {
 		return err
 	} else if present {
 		m.SecurityTradingStatus = SecurityTradingStatus(v)
 		m.HasSecurityTradingStatus = true
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, false, true, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 0); err != nil {
 		return err
 	} else if present {
 		m.MarketCondition = MarketCondition(v)
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, true, false, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
 		return err
 	} else if present {
 		m.SecurityTradingEvent = SecurityTradingEvent(v)
 		m.HasSecurityTradingEvent = true
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, true, false, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
 		return err
 	} else if present {
 		m.SoldOutIndicator = SoldOutIndicator(v)
 		m.HasSoldOutIndicator = true
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, true, false, 0, &d.s_MassInstrumentStateChangeSecMassStatGrpElemTESSecurityStatus); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, true, false, 0, &d.s_MassInstrumentStateChangeSecMassStatGrpElemTESSecurityStatus); err != nil {
 		return err
 	} else if present {
 		m.TESSecurityStatus = SecurityStatus(v)
@@ -429,12 +474,14 @@ func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChangeSecMas
 // is already known and the stream carries no template-id framing; otherwise use
 // a Router.
 func (d *MassInstrumentStateChangeDecoder) Decode(r *fastcore.Reader, m *MassInstrumentStateChange) error {
-	pm, err := r.ReadPMAP(d.pmap)
-	if err != nil {
-		return err
+	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return err
+		}
 	}
-	d.pmap = pm.Buffer()
-	return d.decodeMassInstrumentStateChange(r, &pm, m)
+	return d.decodeMassInstrumentStateChange(r, pm, m)
 }
 
 // Reset returns the decoder's dictionary to the undefined state. Call it when a
@@ -492,7 +539,6 @@ type InstrumentStateChange struct {
 // InstrumentStateChangeDecoder decodes InstrumentStateChange messages. Reuse it across messages; its
 // dictionary state persists as the field operators require.
 type InstrumentStateChangeDecoder struct {
-	pmap                                         []byte
 	s_InstrumentStateChangeMsgSeqNum             fastcore.UintSlot
 	s_InstrumentStateChangeSenderCompID          fastcore.UintSlot
 	s_InstrumentStateChangeMarketSegmentID       fastcore.UintSlot
@@ -507,26 +553,31 @@ type InstrumentStateChangeDecoder struct {
 	s_InstrumentStateChangeTESSecurityStatus     fastcore.UintSlot
 }
 
-func (d *InstrumentStateChangeDecoder) decodeInstrumentStateChange(r *fastcore.Reader, pmArg *fastcore.PMAP, m *InstrumentStateChange) error {
-	pm := *pmArg
-	_ = pm
+func (d *InstrumentStateChangeDecoder) decodeInstrumentStateChange(r *fastcore.Reader, pm uint64, m *InstrumentStateChange) error {
+	var pmBit bool
 	m.HasSecurityTradingStatus = false
 	m.HasSecurityTradingEvent = false
 	m.HasSoldOutIndicator = false
 	m.HasTESSecurityStatus = false
 	m.MsgType = "f"
 
-	if v, present, err := fastcore.DecodeUintIncrement(r, &pm, fastcore.W32, false, false, 0, &d.s_InstrumentStateChangeMsgSeqNum); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, false, false, 0, &d.s_InstrumentStateChangeMsgSeqNum); err != nil {
 		return err
 	} else if present {
 		m.MsgSeqNum = v
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_InstrumentStateChangeSenderCompID); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_InstrumentStateChangeSenderCompID); err != nil {
 		return err
 	} else if present {
 		m.SenderCompID = v
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_InstrumentStateChangeMarketSegmentID); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_InstrumentStateChangeMarketSegmentID); err != nil {
 		return err
 	} else if present {
 		m.MarketSegmentID = v
@@ -538,34 +589,46 @@ func (d *InstrumentStateChangeDecoder) decodeInstrumentStateChange(r *fastcore.R
 	}
 	m.SecurityIDSource = "M"
 
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, false, true, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 0); err != nil {
 		return err
 	} else if present {
 		m.SecurityStatus = SecurityStatus(v)
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, true, false, 0, &d.s_InstrumentStateChangeSecurityTradingStatus); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, true, false, 0, &d.s_InstrumentStateChangeSecurityTradingStatus); err != nil {
 		return err
 	} else if present {
 		m.SecurityTradingStatus = SecurityTradingStatus(v)
 		m.HasSecurityTradingStatus = true
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, false, true, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 0); err != nil {
 		return err
 	} else if present {
 		m.MarketCondition = MarketCondition(v)
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, false, true, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 0); err != nil {
 		return err
 	} else if present {
 		m.FastMarketIndicator = FastMarketIndicator(v)
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, true, false, 0, &d.s_InstrumentStateChangeSecurityTradingEvent); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, true, false, 0, &d.s_InstrumentStateChangeSecurityTradingEvent); err != nil {
 		return err
 	} else if present {
 		m.SecurityTradingEvent = SecurityTradingEvent(v)
 		m.HasSecurityTradingEvent = true
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, true, false, 0, &d.s_InstrumentStateChangeSoldOutIndicator); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, true, false, 0, &d.s_InstrumentStateChangeSoldOutIndicator); err != nil {
 		return err
 	} else if present {
 		m.SoldOutIndicator = SoldOutIndicator(v)
@@ -576,7 +639,9 @@ func (d *InstrumentStateChangeDecoder) decodeInstrumentStateChange(r *fastcore.R
 	} else if present {
 		m.TransactTime = fastcore.TimestampUTC(v, fastcore.UnitNanosecond)
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, true, true, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, true, 0); err != nil {
 		return err
 	} else if present {
 		m.TESSecurityStatus = SecurityStatus(v)
@@ -589,12 +654,14 @@ func (d *InstrumentStateChangeDecoder) decodeInstrumentStateChange(r *fastcore.R
 // is already known and the stream carries no template-id framing; otherwise use
 // a Router.
 func (d *InstrumentStateChangeDecoder) Decode(r *fastcore.Reader, m *InstrumentStateChange) error {
-	pm, err := r.ReadPMAP(d.pmap)
-	if err != nil {
-		return err
+	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return err
+		}
 	}
-	d.pmap = pm.Buffer()
-	return d.decodeInstrumentStateChange(r, &pm, m)
+	return d.decodeInstrumentStateChange(r, pm, m)
 }
 
 // Reset returns the decoder's dictionary to the undefined state. Call it when a
@@ -695,9 +762,6 @@ type DepthIncremental struct {
 // DepthIncrementalDecoder decodes DepthIncremental messages. Reuse it across messages; its
 // dictionary state persists as the field operators require.
 type DepthIncrementalDecoder struct {
-	pmap                                                                 []byte
-	pmap_DepthIncrementalMDIncGrpElem                                    []byte
-	pmap_DepthIncrementalMDIncGrpElemTradeEntryGrp                       []byte
 	s_DepthIncrementalMsgSeqNum                                          fastcore.UintSlot
 	s_DepthIncrementalSenderCompID                                       fastcore.UintSlot
 	s_DepthIncrementalMarketSegmentID                                    fastcore.UintSlot
@@ -733,22 +797,27 @@ type DepthIncrementalDecoder struct {
 	s_DepthIncrementalMDIncGrpElemTradeEntryGrpNonDisclosedTradeVolume   fastcore.DecimalSlot
 }
 
-func (d *DepthIncrementalDecoder) decodeDepthIncremental(r *fastcore.Reader, pmArg *fastcore.PMAP, m *DepthIncremental) error {
-	pm := *pmArg
-	_ = pm
+func (d *DepthIncrementalDecoder) decodeDepthIncremental(r *fastcore.Reader, pm uint64, m *DepthIncremental) error {
+	var pmBit bool
 	m.MsgType = "X"
 
-	if v, present, err := fastcore.DecodeUintIncrement(r, &pm, fastcore.W32, false, false, 0, &d.s_DepthIncrementalMsgSeqNum); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, false, false, 0, &d.s_DepthIncrementalMsgSeqNum); err != nil {
 		return err
 	} else if present {
 		m.MsgSeqNum = v
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_DepthIncrementalSenderCompID); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_DepthIncrementalSenderCompID); err != nil {
 		return err
 	} else if present {
 		m.SenderCompID = v
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_DepthIncrementalMarketSegmentID); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_DepthIncrementalMarketSegmentID); err != nil {
 		return err
 	} else if present {
 		m.MarketSegmentID = v
@@ -785,11 +854,14 @@ func (d *DepthIncrementalDecoder) decodeDepthIncremental(r *fastcore.Reader, pmA
 	return nil
 }
 func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElem(r *fastcore.Reader, m *DepthIncrementalMDIncGrpElem) error {
-	pm, err := r.ReadPMAP(d.pmap_DepthIncrementalMDIncGrpElem)
-	if err != nil {
-		return err
+	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return err
+		}
 	}
-	d.pmap_DepthIncrementalMDIncGrpElem = pm.Buffer()
+	var pmBit bool
 	m.HasMDEntryPx = false
 	m.HasMDEntrySize = false
 	m.HasNumberOfOrders = false
@@ -800,22 +872,30 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElem(r *fastcore
 	m.HasTotalBuyQuantity = false
 	m.HasTotalSellQuantity = false
 	m.HasTradeEntryGrp = false
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, false, true, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 0); err != nil {
 		return err
 	} else if present {
 		m.MDOriginType = MDOriginType(v)
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_DepthIncrementalMDIncGrpElemMDUpdateAction); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_DepthIncrementalMDIncGrpElemMDUpdateAction); err != nil {
 		return err
 	} else if present {
 		m.MDUpdateAction = MDUpdateAction(v)
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_DepthIncrementalMDIncGrpElemMDEntryType); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_DepthIncrementalMDIncGrpElemMDEntryType); err != nil {
 		return err
 	} else if present {
 		m.MDEntryType = MDEntryType(v)
 	}
-	if v, present, err := fastcore.DecodeIntCopy(r, &pm, false, false, 0, &d.s_DepthIncrementalMDIncGrpElemSecurityID); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeIntCopyBit(r, pmBit, false, false, 0, &d.s_DepthIncrementalMDIncGrpElemSecurityID); err != nil {
 		return err
 	} else if present {
 		m.SecurityID = v
@@ -846,7 +926,9 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElem(r *fastcore
 		m.MDPriceLevel = v
 		m.HasMDPriceLevel = true
 	}
-	if v, present, err := fastcore.DecodeIntCopy(r, &pm, true, false, 0, &d.s_DepthIncrementalMDIncGrpElemMDEntryTime); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeIntCopyBit(r, pmBit, true, false, 0, &d.s_DepthIncrementalMDIncGrpElemMDEntryTime); err != nil {
 		return err
 	} else if present {
 		m.MDEntryTime = fastcore.TimestampUTC(v, fastcore.UnitNanosecond)
@@ -876,7 +958,9 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElem(r *fastcore
 		m.TotalSellQuantity = fastcore.Decimal{Mant: mant, Exp: exp}
 		m.HasTotalSellQuantity = true
 	}
-	if pm.Next() {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if pmBit {
 		m.HasTradeEntryGrp = true
 		if err := d.decodeDepthIncrementalMDIncGrpElemTradeEntryGrp(r, &m.TradeEntryGrp); err != nil {
 			return err
@@ -886,11 +970,14 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElem(r *fastcore
 	return nil
 }
 func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElemTradeEntryGrp(r *fastcore.Reader, m *DepthIncrementalMDIncGrpElemTradeEntryGrp) error {
-	pm, err := r.ReadPMAP(d.pmap_DepthIncrementalMDIncGrpElemTradeEntryGrp)
-	if err != nil {
-		return err
+	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return err
+		}
 	}
-	d.pmap_DepthIncrementalMDIncGrpElemTradeEntryGrp = pm.Buffer()
+	var pmBit bool
 	m.HasTrdType = false
 	m.HasAlgorithmicTradeIndicator = false
 	m.HasTradeCondition = false
@@ -913,25 +1000,33 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElemTradeEntryGr
 		m.TrdType = TrdType(v)
 		m.HasTrdType = true
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, true, true, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, true, 0); err != nil {
 		return err
 	} else if present {
 		m.AlgorithmicTradeIndicator = AlgorithmicTradeIndicator(v)
 		m.HasAlgorithmicTradeIndicator = true
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, true, true, 1); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, true, 1); err != nil {
 		return err
 	} else if present {
 		m.TradeCondition = TradeConditionSet(v)
 		m.HasTradeCondition = true
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, true, true, 1); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, true, 1); err != nil {
 		return err
 	} else if present {
 		m.MultiLegReportingType = MultiLegReportingType(v)
 		m.HasMultiLegReportingType = true
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, true, true, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, true, 0); err != nil {
 		return err
 	} else if present {
 		m.MultiLegPriceModel = MultiLegPriceModel(v)
@@ -973,7 +1068,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElemTradeEntryGr
 		m.TotalNumOfTrades = v
 		m.HasTotalNumOfTrades = true
 	}
-	if v, present, err := fastcore.DecodeDecimal(r, &pm, fastcore.OpNone, true, false, fastcore.Decimal{Mant: 0, Exp: 0}, &d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpRestingCxlQty); err != nil {
+	if v, present, err := fastcore.DecodeDecimalBit(r, false, fastcore.OpNone, true, false, fastcore.Decimal{Mant: 0, Exp: 0}, &d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpRestingCxlQty); err != nil {
 		return err
 	} else if present {
 		m.RestingCxlQty = v
@@ -997,7 +1092,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElemTradeEntryGr
 		m.AverageTradedPrice = fastcore.Decimal{Mant: mant, Exp: exp}
 		m.HasAverageTradedPrice = true
 	}
-	if v, present, err := fastcore.DecodeDecimal(r, &pm, fastcore.OpNone, true, false, fastcore.Decimal{Mant: 0, Exp: 0}, &d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpNonDisclosedTradeVolume); err != nil {
+	if v, present, err := fastcore.DecodeDecimalBit(r, false, fastcore.OpNone, true, false, fastcore.Decimal{Mant: 0, Exp: 0}, &d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpNonDisclosedTradeVolume); err != nil {
 		return err
 	} else if present {
 		m.NonDisclosedTradeVolume = v
@@ -1010,12 +1105,14 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElemTradeEntryGr
 // is already known and the stream carries no template-id framing; otherwise use
 // a Router.
 func (d *DepthIncrementalDecoder) Decode(r *fastcore.Reader, m *DepthIncremental) error {
-	pm, err := r.ReadPMAP(d.pmap)
-	if err != nil {
-		return err
+	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return err
+		}
 	}
-	d.pmap = pm.Buffer()
-	return d.decodeDepthIncremental(r, &pm, m)
+	return d.decodeDepthIncremental(r, pm, m)
 }
 
 // Reset returns the decoder's dictionary to the undefined state. Call it when a
@@ -1101,9 +1198,6 @@ type ComplexInstrumentUpdate struct {
 // ComplexInstrumentUpdateDecoder decodes ComplexInstrumentUpdate messages. Reuse it across messages; its
 // dictionary state persists as the field operators require.
 type ComplexInstrumentUpdateDecoder struct {
-	pmap                                                                []byte
-	pmap_ComplexInstrumentUpdateInstrmtLegGrpElem                       []byte
-	pmap_ComplexInstrumentUpdateMarketSegmentGrpElem                    []byte
 	s_ComplexInstrumentUpdateMsgSeqNum                                  fastcore.UintSlot
 	s_ComplexInstrumentUpdateSenderCompID                               fastcore.UintSlot
 	s_ComplexInstrumentUpdateSecurityID                                 fastcore.IntSlot
@@ -1123,19 +1217,22 @@ type ComplexInstrumentUpdateDecoder struct {
 	s_ComplexInstrumentUpdateMarketSegmentGrpElemImpliedMarketIndicator fastcore.UintSlot
 }
 
-func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdate(r *fastcore.Reader, pmArg *fastcore.PMAP, m *ComplexInstrumentUpdate) error {
-	pm := *pmArg
-	_ = pm
+func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdate(r *fastcore.Reader, pm uint64, m *ComplexInstrumentUpdate) error {
+	var pmBit bool
 	m.HasSecuritySubType = false
 	m.HasLegRatioMultiplier = false
 	m.MsgType = "BP"
 
-	if v, present, err := fastcore.DecodeUintIncrement(r, &pm, fastcore.W32, false, false, 0, &d.s_ComplexInstrumentUpdateMsgSeqNum); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, false, false, 0, &d.s_ComplexInstrumentUpdateMsgSeqNum); err != nil {
 		return err
 	} else if present {
 		m.MsgSeqNum = v
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_ComplexInstrumentUpdateSenderCompID); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_ComplexInstrumentUpdateSenderCompID); err != nil {
 		return err
 	} else if present {
 		m.SenderCompID = v
@@ -1149,7 +1246,7 @@ func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdate(r *fastco
 	}
 	m.SecurityIDSource = "M"
 
-	if v, present, err := fastcore.DecodeBytes(r, &pm, fastcore.OpNone, fastcore.ASCIIKind, false, false, nil, &d.s_ComplexInstrumentUpdateSecurityDesc); err != nil {
+	if v, present, err := fastcore.DecodeBytesBit(r, false, fastcore.OpNone, fastcore.ASCIIKind, false, false, nil, &d.s_ComplexInstrumentUpdateSecurityDesc); err != nil {
 		return err
 	} else if present {
 		m.SecurityDesc = string(v)
@@ -1162,12 +1259,16 @@ func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdate(r *fastco
 		m.SecuritySubType = v
 		m.HasSecuritySubType = true
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_ComplexInstrumentUpdateProductComplex); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_ComplexInstrumentUpdateProductComplex); err != nil {
 		return err
 	} else if present {
 		m.ProductComplex = ProductComplex(v)
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, true, false, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
 		return err
 	} else if present {
 		m.LegRatioMultiplier = v
@@ -1228,13 +1329,18 @@ func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdate(r *fastco
 	return nil
 }
 func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdateInstrmtLegGrpElem(r *fastcore.Reader, m *ComplexInstrumentUpdateInstrmtLegGrpElem) error {
-	pm, err := r.ReadPMAP(d.pmap_ComplexInstrumentUpdateInstrmtLegGrpElem)
-	if err != nil {
-		return err
+	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return err
+		}
 	}
-	d.pmap_ComplexInstrumentUpdateInstrmtLegGrpElem = pm.Buffer()
+	var pmBit bool
 	m.HasLegPrice = false
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_ComplexInstrumentUpdateInstrmtLegGrpElemLegSymbol); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_ComplexInstrumentUpdateInstrmtLegGrpElemLegSymbol); err != nil {
 		return err
 	} else if present {
 		m.LegSymbol = v
@@ -1246,7 +1352,9 @@ func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdateInstrmtLeg
 	}
 	m.LegSecurityIDSource = "M"
 
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, false, true, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 0); err != nil {
 		return err
 	} else if present {
 		m.LegSecurityType = LegSecurityType(v)
@@ -1256,12 +1364,14 @@ func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdateInstrmtLeg
 	} else if present {
 		m.LegRatioQty = v
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_ComplexInstrumentUpdateInstrmtLegGrpElemLegSide); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_ComplexInstrumentUpdateInstrmtLegGrpElemLegSide); err != nil {
 		return err
 	} else if present {
 		m.LegSide = Side(v)
 	}
-	if v, present, err := fastcore.DecodeDecimal(r, &pm, fastcore.OpNone, true, false, fastcore.Decimal{Mant: 0, Exp: 0}, &d.s_ComplexInstrumentUpdateInstrmtLegGrpElemLegPrice); err != nil {
+	if v, present, err := fastcore.DecodeDecimalBit(r, false, fastcore.OpNone, true, false, fastcore.Decimal{Mant: 0, Exp: 0}, &d.s_ComplexInstrumentUpdateInstrmtLegGrpElemLegPrice); err != nil {
 		return err
 	} else if present {
 		m.LegPrice = v
@@ -1270,12 +1380,17 @@ func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdateInstrmtLeg
 	return nil
 }
 func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdateMarketSegmentGrpElem(r *fastcore.Reader, m *ComplexInstrumentUpdateMarketSegmentGrpElem) error {
-	pm, err := r.ReadPMAP(d.pmap_ComplexInstrumentUpdateMarketSegmentGrpElem)
-	if err != nil {
-		return err
+	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return err
+		}
 	}
-	d.pmap_ComplexInstrumentUpdateMarketSegmentGrpElem = pm.Buffer()
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_ComplexInstrumentUpdateMarketSegmentGrpElemMarketSegmentID); err != nil {
+	var pmBit bool
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_ComplexInstrumentUpdateMarketSegmentGrpElemMarketSegmentID); err != nil {
 		return err
 	} else if present {
 		m.MarketSegmentID = v
@@ -1292,12 +1407,14 @@ func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdateMarketSegm
 // is already known and the stream carries no template-id framing; otherwise use
 // a Router.
 func (d *ComplexInstrumentUpdateDecoder) Decode(r *fastcore.Reader, m *ComplexInstrumentUpdate) error {
-	pm, err := r.ReadPMAP(d.pmap)
-	if err != nil {
-		return err
+	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return err
+		}
 	}
-	d.pmap = pm.Buffer()
-	return d.decodeComplexInstrumentUpdate(r, &pm, m)
+	return d.decodeComplexInstrumentUpdate(r, pm, m)
 }
 
 // Reset returns the decoder's dictionary to the undefined state. Call it when a
@@ -1349,8 +1466,6 @@ type QuoteRequest struct {
 // QuoteRequestDecoder decodes QuoteRequest messages. Reuse it across messages; its
 // dictionary state persists as the field operators require.
 type QuoteRequestDecoder struct {
-	pmap                                     []byte
-	pmap_QuoteRequestQuotReqGrpElem          []byte
 	s_QuoteRequestMsgSeqNum                  fastcore.UintSlot
 	s_QuoteRequestSenderCompID               fastcore.UintSlot
 	s_QuoteRequestMarketSegmentID            fastcore.UintSlot
@@ -1360,22 +1475,27 @@ type QuoteRequestDecoder struct {
 	s_QuoteRequestQuotReqGrpElemTransactTime fastcore.IntSlot
 }
 
-func (d *QuoteRequestDecoder) decodeQuoteRequest(r *fastcore.Reader, pmArg *fastcore.PMAP, m *QuoteRequest) error {
-	pm := *pmArg
-	_ = pm
+func (d *QuoteRequestDecoder) decodeQuoteRequest(r *fastcore.Reader, pm uint64, m *QuoteRequest) error {
+	var pmBit bool
 	m.MsgType = "R"
 
-	if v, present, err := fastcore.DecodeUintIncrement(r, &pm, fastcore.W32, false, false, 0, &d.s_QuoteRequestMsgSeqNum); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, false, false, 0, &d.s_QuoteRequestMsgSeqNum); err != nil {
 		return err
 	} else if present {
 		m.MsgSeqNum = v
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_QuoteRequestSenderCompID); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_QuoteRequestSenderCompID); err != nil {
 		return err
 	} else if present {
 		m.SenderCompID = v
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_QuoteRequestMarketSegmentID); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_QuoteRequestMarketSegmentID); err != nil {
 		return err
 	} else if present {
 		m.MarketSegmentID = v
@@ -1401,21 +1521,28 @@ func (d *QuoteRequestDecoder) decodeQuoteRequest(r *fastcore.Reader, pmArg *fast
 	return nil
 }
 func (d *QuoteRequestDecoder) decodeQuoteRequestQuotReqGrpElem(r *fastcore.Reader, m *QuoteRequestQuotReqGrpElem) error {
-	pm, err := r.ReadPMAP(d.pmap_QuoteRequestQuotReqGrpElem)
-	if err != nil {
-		return err
+	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return err
+		}
 	}
-	d.pmap_QuoteRequestQuotReqGrpElem = pm.Buffer()
+	var pmBit bool
 	m.HasSide = false
 	m.HasOrderQty = false
-	if v, present, err := fastcore.DecodeIntCopy(r, &pm, false, false, 0, &d.s_QuoteRequestQuotReqGrpElemSecurityID); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeIntCopyBit(r, pmBit, false, false, 0, &d.s_QuoteRequestQuotReqGrpElemSecurityID); err != nil {
 		return err
 	} else if present {
 		m.SecurityID = v
 	}
 	m.SecurityIDSource = "M"
 
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, true, false, 0, &d.s_QuoteRequestQuotReqGrpElemSide); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, true, false, 0, &d.s_QuoteRequestQuotReqGrpElemSide); err != nil {
 		return err
 	} else if present {
 		m.Side = Side(v)
@@ -1427,7 +1554,9 @@ func (d *QuoteRequestDecoder) decodeQuoteRequestQuotReqGrpElem(r *fastcore.Reade
 		m.OrderQty = fastcore.Decimal{Mant: mant, Exp: exp}
 		m.HasOrderQty = true
 	}
-	if v, present, err := fastcore.DecodeIntCopy(r, &pm, false, false, 0, &d.s_QuoteRequestQuotReqGrpElemTransactTime); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeIntCopyBit(r, pmBit, false, false, 0, &d.s_QuoteRequestQuotReqGrpElemTransactTime); err != nil {
 		return err
 	} else if present {
 		m.TransactTime = fastcore.TimestampUTC(v, fastcore.UnitNanosecond)
@@ -1439,12 +1568,14 @@ func (d *QuoteRequestDecoder) decodeQuoteRequestQuotReqGrpElem(r *fastcore.Reade
 // is already known and the stream carries no template-id framing; otherwise use
 // a Router.
 func (d *QuoteRequestDecoder) Decode(r *fastcore.Reader, m *QuoteRequest) error {
-	pm, err := r.ReadPMAP(d.pmap)
-	if err != nil {
-		return err
+	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return err
+		}
 	}
-	d.pmap = pm.Buffer()
-	return d.decodeQuoteRequest(r, &pm, m)
+	return d.decodeQuoteRequest(r, pm, m)
 }
 
 // Reset returns the decoder's dictionary to the undefined state. Call it when a
@@ -1490,8 +1621,6 @@ type CrossRequest struct {
 // CrossRequestDecoder decodes CrossRequest messages. Reuse it across messages; its
 // dictionary state persists as the field operators require.
 type CrossRequestDecoder struct {
-	pmap                                      []byte
-	pmap_CrossRequestCrossRequestSideGrpElem  []byte
 	s_CrossRequestMsgSeqNum                   fastcore.UintSlot
 	s_CrossRequestSenderCompID                fastcore.UintSlot
 	s_CrossRequestMarketSegmentID             fastcore.UintSlot
@@ -1503,14 +1632,15 @@ type CrossRequestDecoder struct {
 	s_CrossRequestCrossRequestSideGrpElemSide fastcore.UintSlot
 }
 
-func (d *CrossRequestDecoder) decodeCrossRequest(r *fastcore.Reader, pmArg *fastcore.PMAP, m *CrossRequest) error {
-	pm := *pmArg
-	_ = pm
+func (d *CrossRequestDecoder) decodeCrossRequest(r *fastcore.Reader, pm uint64, m *CrossRequest) error {
+	var pmBit bool
 	m.HasOrderQty = false
 	m.HasMDEntryPx = false
 	m.MsgType = "U16"
 
-	if v, present, err := fastcore.DecodeUintIncrement(r, &pm, fastcore.W32, false, false, 0, &d.s_CrossRequestMsgSeqNum); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, false, false, 0, &d.s_CrossRequestMsgSeqNum); err != nil {
 		return err
 	} else if present {
 		m.MsgSeqNum = v
@@ -1532,7 +1662,7 @@ func (d *CrossRequestDecoder) decodeCrossRequest(r *fastcore.Reader, pmArg *fast
 	}
 	m.SecurityIDSource = "M"
 
-	if v, present, err := fastcore.DecodeDecimal(r, &pm, fastcore.OpNone, true, false, fastcore.Decimal{Mant: 0, Exp: 0}, &d.s_CrossRequestOrderQty); err != nil {
+	if v, present, err := fastcore.DecodeDecimalBit(r, false, fastcore.OpNone, true, false, fastcore.Decimal{Mant: 0, Exp: 0}, &d.s_CrossRequestOrderQty); err != nil {
 		return err
 	} else if present {
 		m.OrderQty = v
@@ -1544,7 +1674,9 @@ func (d *CrossRequestDecoder) decodeCrossRequest(r *fastcore.Reader, pmArg *fast
 		m.CrossRequestType = CrossRequestType(v)
 	}
 	{
-		present := pm.Next()
+		pmBit = pm >= 1<<63
+		pm <<= 1
+		present := pmBit
 		if present {
 			const n = 1
 			if cap(m.CrossRequestSideGrp) < int(n) {
@@ -1561,7 +1693,7 @@ func (d *CrossRequestDecoder) decodeCrossRequest(r *fastcore.Reader, pmArg *fast
 			m.CrossRequestSideGrp = m.CrossRequestSideGrp[:0]
 		}
 	}
-	if v, present, err := fastcore.DecodeDecimal(r, &pm, fastcore.OpNone, true, false, fastcore.Decimal{Mant: 0, Exp: 0}, &d.s_CrossRequestMDEntryPx); err != nil {
+	if v, present, err := fastcore.DecodeDecimalBit(r, false, fastcore.OpNone, true, false, fastcore.Decimal{Mant: 0, Exp: 0}, &d.s_CrossRequestMDEntryPx); err != nil {
 		return err
 	} else if present {
 		m.MDEntryPx = v
@@ -1575,13 +1707,18 @@ func (d *CrossRequestDecoder) decodeCrossRequest(r *fastcore.Reader, pmArg *fast
 	return nil
 }
 func (d *CrossRequestDecoder) decodeCrossRequestCrossRequestSideGrpElem(r *fastcore.Reader, m *CrossRequestCrossRequestSideGrpElem) error {
-	pm, err := r.ReadPMAP(d.pmap_CrossRequestCrossRequestSideGrpElem)
-	if err != nil {
-		return err
+	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return err
+		}
 	}
-	d.pmap_CrossRequestCrossRequestSideGrpElem = pm.Buffer()
+	var pmBit bool
 	m.HasSide = false
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, true, false, 0, &d.s_CrossRequestCrossRequestSideGrpElemSide); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, true, false, 0, &d.s_CrossRequestCrossRequestSideGrpElemSide); err != nil {
 		return err
 	} else if present {
 		m.Side = Side(v)
@@ -1596,12 +1733,14 @@ func (d *CrossRequestDecoder) decodeCrossRequestCrossRequestSideGrpElem(r *fastc
 // is already known and the stream carries no template-id framing; otherwise use
 // a Router.
 func (d *CrossRequestDecoder) Decode(r *fastcore.Reader, m *CrossRequest) error {
-	pm, err := r.ReadPMAP(d.pmap)
-	if err != nil {
-		return err
+	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return err
+		}
 	}
-	d.pmap = pm.Buffer()
-	return d.decodeCrossRequest(r, &pm, m)
+	return d.decodeCrossRequest(r, pm, m)
 }
 
 // Reset returns the decoder's dictionary to the undefined state. Call it when a
@@ -1706,8 +1845,6 @@ type DepthSnapshot struct {
 // DepthSnapshotDecoder decodes DepthSnapshot messages. Reuse it across messages; its
 // dictionary state persists as the field operators require.
 type DepthSnapshotDecoder struct {
-	pmap                                                     []byte
-	pmap_DepthSnapshotMDSshGrpElem                           []byte
 	s_DepthSnapshotMsgSeqNum                                 fastcore.UintSlot
 	s_DepthSnapshotSenderCompID                              fastcore.UintSlot
 	s_DepthSnapshotLastMsgSeqNumProcessed                    fastcore.UintSlot
@@ -1750,9 +1887,8 @@ type DepthSnapshotDecoder struct {
 	s_DepthSnapshotMDSshGrpElemTotalNumOfTrades              fastcore.UintSlot
 }
 
-func (d *DepthSnapshotDecoder) decodeDepthSnapshot(r *fastcore.Reader, pmArg *fastcore.PMAP, m *DepthSnapshot) error {
-	pm := *pmArg
-	_ = pm
+func (d *DepthSnapshotDecoder) decodeDepthSnapshot(r *fastcore.Reader, pm uint64, m *DepthSnapshot) error {
+	var pmBit bool
 	m.HasMsgSeqNum = false
 	m.HasLastMsgSeqNumProcessed = false
 	m.HasRefreshIndicator = false
@@ -1761,30 +1897,40 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshot(r *fastcore.Reader, pmArg *fa
 	m.HasTotalSellQuantity = false
 	m.MsgType = "W"
 
-	if v, present, err := fastcore.DecodeUintIncrement(r, &pm, fastcore.W32, true, false, 0, &d.s_DepthSnapshotMsgSeqNum); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, true, false, 0, &d.s_DepthSnapshotMsgSeqNum); err != nil {
 		return err
 	} else if present {
 		m.MsgSeqNum = v
 		m.HasMsgSeqNum = true
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_DepthSnapshotSenderCompID); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_DepthSnapshotSenderCompID); err != nil {
 		return err
 	} else if present {
 		m.SenderCompID = v
 	}
-	if v, present, err := fastcore.DecodeUintIncrement(r, &pm, fastcore.W32, true, false, 0, &d.s_DepthSnapshotLastMsgSeqNumProcessed); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, true, false, 0, &d.s_DepthSnapshotLastMsgSeqNumProcessed); err != nil {
 		return err
 	} else if present {
 		m.LastMsgSeqNumProcessed = v
 		m.HasLastMsgSeqNumProcessed = true
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, true, false, 0, &d.s_DepthSnapshotRefreshIndicator); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, true, false, 0, &d.s_DepthSnapshotRefreshIndicator); err != nil {
 		return err
 	} else if present {
 		m.RefreshIndicator = RefreshIndicator(v)
 		m.HasRefreshIndicator = true
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_DepthSnapshotMarketSegmentID); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_DepthSnapshotMarketSegmentID); err != nil {
 		return err
 	} else if present {
 		m.MarketSegmentID = v
@@ -1796,12 +1942,16 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshot(r *fastcore.Reader, pmArg *fa
 	}
 	m.SecurityIDSource = "M"
 
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_DepthSnapshotProductComplex); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_DepthSnapshotProductComplex); err != nil {
 		return err
 	} else if present {
 		m.ProductComplex = ProductComplex(v)
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, false, true, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 0); err != nil {
 		return err
 	} else if present {
 		m.SecurityStatus = SecurityStatus(v)
@@ -1830,7 +1980,9 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshot(r *fastcore.Reader, pmArg *fa
 		m.HasTotalSellQuantity = true
 	}
 	{
-		n, present, err := fastcore.DecodeUintDefault(r, &pm, false, true, 1)
+		pmBit = pm >= 1<<63
+		pm <<= 1
+		n, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 1)
 		if err != nil {
 			return err
 		}
@@ -1861,11 +2013,14 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshot(r *fastcore.Reader, pmArg *fa
 	return nil
 }
 func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reader, m *DepthSnapshotMDSshGrpElem) error {
-	pm, err := r.ReadPMAP(d.pmap_DepthSnapshotMDSshGrpElem)
-	if err != nil {
-		return err
+	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return err
+		}
 	}
-	d.pmap_DepthSnapshotMDSshGrpElem = pm.Buffer()
+	var pmBit bool
 	m.HasMDBookType = false
 	m.HasMDSubBookType = false
 	m.HasTrdType = false
@@ -1891,107 +2046,143 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 	m.HasTotalTradedValue = false
 	m.HasAverageTradedPrice = false
 	m.HasTotalNumOfTrades = false
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, false, true, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 0); err != nil {
 		return err
 	} else if present {
 		m.MDOriginType = MDOriginType(v)
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_DepthSnapshotMDSshGrpElemMDEntryType); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_DepthSnapshotMDSshGrpElemMDEntryType); err != nil {
 		return err
 	} else if present {
 		m.MDEntryType = MDEntryType(v)
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, true, false, 0, &d.s_DepthSnapshotMDSshGrpElemMDBookType); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, true, false, 0, &d.s_DepthSnapshotMDSshGrpElemMDBookType); err != nil {
 		return err
 	} else if present {
 		m.MDBookType = MDBookType(v)
 		m.HasMDBookType = true
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, true, false, 0, &d.s_DepthSnapshotMDSshGrpElemMDSubBookType); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, true, false, 0, &d.s_DepthSnapshotMDSshGrpElemMDSubBookType); err != nil {
 		return err
 	} else if present {
 		m.MDSubBookType = MDSubBookType(v)
 		m.HasMDSubBookType = true
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, true, false, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
 		return err
 	} else if present {
 		m.TrdType = TrdType(v)
 		m.HasTrdType = true
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, true, false, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
 		return err
 	} else if present {
 		m.TradingSessionID = TradingSessionID(v)
 		m.HasTradingSessionID = true
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, true, false, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
 		return err
 	} else if present {
 		m.TradingSessionSubID = TradingSessionSubID(v)
 		m.HasTradingSessionSubID = true
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, true, false, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
 		return err
 	} else if present {
 		m.TESTradSesStatus = TradSesStatus(v)
 		m.HasTESTradSesStatus = true
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, true, false, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
 		return err
 	} else if present {
 		m.SecurityTradingStatus = SecurityTradingStatus(v)
 		m.HasSecurityTradingStatus = true
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, true, false, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
 		return err
 	} else if present {
 		m.MarketCondition = MarketCondition(v)
 		m.HasMarketCondition = true
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, true, false, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
 		return err
 	} else if present {
 		m.FastMarketIndicator = FastMarketIndicator(v)
 		m.HasFastMarketIndicator = true
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, true, false, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
 		return err
 	} else if present {
 		m.SecurityTradingEvent = SecurityTradingEvent(v)
 		m.HasSecurityTradingEvent = true
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, true, false, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
 		return err
 	} else if present {
 		m.PotentialSecurityTradingEvent = SecurityTradingEvent(v)
 		m.HasPotentialSecurityTradingEvent = true
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, true, false, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
 		return err
 	} else if present {
 		m.SoldOutIndicator = SoldOutIndicator(v)
 		m.HasSoldOutIndicator = true
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, true, false, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
 		return err
 	} else if present {
 		m.TradeCondition = TradeConditionSet(v)
 		m.HasTradeCondition = true
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, true, false, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
 		return err
 	} else if present {
 		m.MultiLegReportingType = MultiLegReportingType(v)
 		m.HasMultiLegReportingType = true
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, true, false, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
 		return err
 	} else if present {
 		m.MultiLegPriceModel = MultiLegPriceModel(v)
 		m.HasMultiLegPriceModel = true
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, true, false, 0, &d.s_DepthSnapshotMDSshGrpElemQuoteCondition); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, true, false, 0, &d.s_DepthSnapshotMDSshGrpElemQuoteCondition); err != nil {
 		return err
 	} else if present {
 		m.QuoteCondition = QuoteCondition(v)
@@ -2015,7 +2206,9 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 		m.NumberOfOrders = v
 		m.HasNumberOfOrders = true
 	}
-	if v, present, err := fastcore.DecodeUintIncrement(r, &pm, fastcore.W32, true, false, 0, &d.s_DepthSnapshotMDSshGrpElemMDPriceLevel); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, true, false, 0, &d.s_DepthSnapshotMDSshGrpElemMDPriceLevel); err != nil {
 		return err
 	} else if present {
 		m.MDPriceLevel = v
@@ -2027,7 +2220,9 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 		m.MDEntryTime = fastcore.TimestampUTC(v, fastcore.UnitNanosecond)
 		m.HasMDEntryTime = true
 	}
-	if v, present, err := fastcore.DecodeDecimal(r, &pm, fastcore.OpDefault, true, false, fastcore.Decimal{Mant: 0, Exp: 0}, &d.s_DepthSnapshotMDSshGrpElemNonDisclosedTradeVolume); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeDecimalBit(r, pmBit, fastcore.OpDefault, true, false, fastcore.Decimal{Mant: 0, Exp: 0}, &d.s_DepthSnapshotMDSshGrpElemNonDisclosedTradeVolume); err != nil {
 		return err
 	} else if present {
 		m.NonDisclosedTradeVolume = v
@@ -2045,7 +2240,9 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 		m.AverageTradedPrice = fastcore.Decimal{Mant: mant, Exp: exp}
 		m.HasAverageTradedPrice = true
 	}
-	if v, present, err := fastcore.DecodeUintDefault(r, &pm, true, false, 0); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
 		return err
 	} else if present {
 		m.TotalNumOfTrades = v
@@ -2058,12 +2255,14 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 // is already known and the stream carries no template-id framing; otherwise use
 // a Router.
 func (d *DepthSnapshotDecoder) Decode(r *fastcore.Reader, m *DepthSnapshot) error {
-	pm, err := r.ReadPMAP(d.pmap)
-	if err != nil {
-		return err
+	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return err
+		}
 	}
-	d.pmap = pm.Buffer()
-	return d.decodeDepthSnapshot(r, &pm, m)
+	return d.decodeDepthSnapshot(r, pm, m)
 }
 
 // Reset returns the decoder's dictionary to the undefined state. Call it when a
@@ -2149,7 +2348,6 @@ type IndexStats struct {
 // IndexStatsDecoder decodes IndexStats messages. Reuse it across messages; its
 // dictionary state persists as the field operators require.
 type IndexStatsDecoder struct {
-	pmap                        []byte
 	s_IndexStatsMsgSeqNum       fastcore.UintSlot
 	s_IndexStatsSenderCompID    fastcore.UintSlot
 	s_IndexStatsMarketSegmentID fastcore.UintSlot
@@ -2166,9 +2364,8 @@ type IndexStatsDecoder struct {
 	s_IndexStatsTransactTime    fastcore.IntSlot
 }
 
-func (d *IndexStatsDecoder) decodeIndexStats(r *fastcore.Reader, pmArg *fastcore.PMAP, m *IndexStats) error {
-	pm := *pmArg
-	_ = pm
+func (d *IndexStatsDecoder) decodeIndexStats(r *fastcore.Reader, pm uint64, m *IndexStats) error {
+	var pmBit bool
 	m.HasMsgSeqNum = false
 	m.HasMarketSegmentID = false
 	m.HasIndexHigh = false
@@ -2183,18 +2380,24 @@ func (d *IndexStatsDecoder) decodeIndexStats(r *fastcore.Reader, pmArg *fastcore
 	m.HasCloseIndexFlag = false
 	m.MsgType = "I"
 
-	if v, present, err := fastcore.DecodeUintIncrement(r, &pm, fastcore.W32, true, false, 0, &d.s_IndexStatsMsgSeqNum); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, true, false, 0, &d.s_IndexStatsMsgSeqNum); err != nil {
 		return err
 	} else if present {
 		m.MsgSeqNum = v
 		m.HasMsgSeqNum = true
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_IndexStatsSenderCompID); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_IndexStatsSenderCompID); err != nil {
 		return err
 	} else if present {
 		m.SenderCompID = v
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, true, false, 0, &d.s_IndexStatsMarketSegmentID); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, true, false, 0, &d.s_IndexStatsMarketSegmentID); err != nil {
 		return err
 	} else if present {
 		m.MarketSegmentID = v
@@ -2254,7 +2457,9 @@ func (d *IndexStatsDecoder) decodeIndexStats(r *fastcore.Reader, pmArg *fastcore
 		m.Index52WeekLow = fastcore.Decimal{Mant: mant, Exp: exp}
 		m.HasIndex52WeekLow = true
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, true, false, 0, &d.s_IndexStatsCloseIndexFlag); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, true, false, 0, &d.s_IndexStatsCloseIndexFlag); err != nil {
 		return err
 	} else if present {
 		m.CloseIndexFlag = IndexCloseFlag(v)
@@ -2272,12 +2477,14 @@ func (d *IndexStatsDecoder) decodeIndexStats(r *fastcore.Reader, pmArg *fastcore
 // is already known and the stream carries no template-id framing; otherwise use
 // a Router.
 func (d *IndexStatsDecoder) Decode(r *fastcore.Reader, m *IndexStats) error {
-	pm, err := r.ReadPMAP(d.pmap)
-	if err != nil {
-		return err
+	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return err
+		}
 	}
-	d.pmap = pm.Buffer()
-	return d.decodeIndexStats(r, &pm, m)
+	return d.decodeIndexStats(r, pm, m)
 }
 
 // Reset returns the decoder's dictionary to the undefined state. Call it when a
@@ -2333,8 +2540,6 @@ type TopOfBookImplied struct {
 // TopOfBookImpliedDecoder decodes TopOfBookImplied messages. Reuse it across messages; its
 // dictionary state persists as the field operators require.
 type TopOfBookImpliedDecoder struct {
-	pmap                                         []byte
-	pmap_TopOfBookImpliedMDIncGrpElem            []byte
 	s_TopOfBookImpliedMsgSeqNum                  fastcore.UintSlot
 	s_TopOfBookImpliedSenderCompID               fastcore.UintSlot
 	s_TopOfBookImpliedMarketSegmentID            fastcore.UintSlot
@@ -2349,22 +2554,27 @@ type TopOfBookImpliedDecoder struct {
 	s_TopOfBookImpliedMDIncGrpElemQuoteCondition fastcore.UintSlot
 }
 
-func (d *TopOfBookImpliedDecoder) decodeTopOfBookImplied(r *fastcore.Reader, pmArg *fastcore.PMAP, m *TopOfBookImplied) error {
-	pm := *pmArg
-	_ = pm
+func (d *TopOfBookImpliedDecoder) decodeTopOfBookImplied(r *fastcore.Reader, pm uint64, m *TopOfBookImplied) error {
+	var pmBit bool
 	m.MsgType = "X"
 
-	if v, present, err := fastcore.DecodeUintIncrement(r, &pm, fastcore.W32, false, false, 0, &d.s_TopOfBookImpliedMsgSeqNum); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, false, false, 0, &d.s_TopOfBookImpliedMsgSeqNum); err != nil {
 		return err
 	} else if present {
 		m.MsgSeqNum = v
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_TopOfBookImpliedSenderCompID); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_TopOfBookImpliedSenderCompID); err != nil {
 		return err
 	} else if present {
 		m.SenderCompID = v
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_TopOfBookImpliedMarketSegmentID); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_TopOfBookImpliedMarketSegmentID); err != nil {
 		return err
 	} else if present {
 		m.MarketSegmentID = v
@@ -2401,33 +2611,44 @@ func (d *TopOfBookImpliedDecoder) decodeTopOfBookImplied(r *fastcore.Reader, pmA
 	return nil
 }
 func (d *TopOfBookImpliedDecoder) decodeTopOfBookImpliedMDIncGrpElem(r *fastcore.Reader, m *TopOfBookImpliedMDIncGrpElem) error {
-	pm, err := r.ReadPMAP(d.pmap_TopOfBookImpliedMDIncGrpElem)
-	if err != nil {
-		return err
+	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return err
+		}
 	}
-	d.pmap_TopOfBookImpliedMDIncGrpElem = pm.Buffer()
+	var pmBit bool
 	m.HasMDEntryPx = false
 	m.HasMDEntrySize = false
 	m.HasMDEntryTime = false
 	m.HasQuoteCondition = false
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_TopOfBookImpliedMDIncGrpElemMDUpdateAction); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_TopOfBookImpliedMDIncGrpElemMDUpdateAction); err != nil {
 		return err
 	} else if present {
 		m.MDUpdateAction = MDUpdateAction(v)
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_TopOfBookImpliedMDIncGrpElemMDEntryType); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_TopOfBookImpliedMDIncGrpElemMDEntryType); err != nil {
 		return err
 	} else if present {
 		m.MDEntryType = MDEntryType(v)
 	}
 	m.MDBookType = MDBookType(0)
 
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_TopOfBookImpliedMDIncGrpElemMDSubBookType); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_TopOfBookImpliedMDIncGrpElemMDSubBookType); err != nil {
 		return err
 	} else if present {
 		m.MDSubBookType = MDSubBookType(v)
 	}
-	if v, present, err := fastcore.DecodeIntCopy(r, &pm, false, false, 0, &d.s_TopOfBookImpliedMDIncGrpElemSecurityID); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeIntCopyBit(r, pmBit, false, false, 0, &d.s_TopOfBookImpliedMDIncGrpElemSecurityID); err != nil {
 		return err
 	} else if present {
 		m.SecurityID = v
@@ -2446,13 +2667,17 @@ func (d *TopOfBookImpliedDecoder) decodeTopOfBookImpliedMDIncGrpElem(r *fastcore
 		m.MDEntrySize = fastcore.Decimal{Mant: mant, Exp: exp}
 		m.HasMDEntrySize = true
 	}
-	if v, present, err := fastcore.DecodeIntCopy(r, &pm, true, false, 0, &d.s_TopOfBookImpliedMDIncGrpElemMDEntryTime); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeIntCopyBit(r, pmBit, true, false, 0, &d.s_TopOfBookImpliedMDIncGrpElemMDEntryTime); err != nil {
 		return err
 	} else if present {
 		m.MDEntryTime = fastcore.TimestampUTC(v, fastcore.UnitNanosecond)
 		m.HasMDEntryTime = true
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, true, false, 0, &d.s_TopOfBookImpliedMDIncGrpElemQuoteCondition); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, true, false, 0, &d.s_TopOfBookImpliedMDIncGrpElemQuoteCondition); err != nil {
 		return err
 	} else if present {
 		m.QuoteCondition = QuoteCondition(v)
@@ -2465,12 +2690,14 @@ func (d *TopOfBookImpliedDecoder) decodeTopOfBookImpliedMDIncGrpElem(r *fastcore
 // is already known and the stream carries no template-id framing; otherwise use
 // a Router.
 func (d *TopOfBookImpliedDecoder) Decode(r *fastcore.Reader, m *TopOfBookImplied) error {
-	pm, err := r.ReadPMAP(d.pmap)
-	if err != nil {
-		return err
+	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return err
+		}
 	}
-	d.pmap = pm.Buffer()
-	return d.decodeTopOfBookImplied(r, &pm, m)
+	return d.decodeTopOfBookImplied(r, pm, m)
 }
 
 // Reset returns the decoder's dictionary to the undefined state. Call it when a
@@ -2527,8 +2754,6 @@ type FlexibleInstrumentUpdate struct {
 // FlexibleInstrumentUpdateDecoder decodes FlexibleInstrumentUpdate messages. Reuse it across messages; its
 // dictionary state persists as the field operators require.
 type FlexibleInstrumentUpdateDecoder struct {
-	pmap                                                          []byte
-	pmap_FlexibleInstrumentUpdateMarketSegmentGrpElem             []byte
 	s_FlexibleInstrumentUpdateMsgSeqNum                           fastcore.UintSlot
 	s_FlexibleInstrumentUpdateSenderCompID                        fastcore.UintSlot
 	s_FlexibleInstrumentUpdateSecurityID                          fastcore.IntSlot
@@ -2545,21 +2770,24 @@ type FlexibleInstrumentUpdateDecoder struct {
 	s_FlexibleInstrumentUpdateMarketSegmentGrpElemMarketSegmentID fastcore.UintSlot
 }
 
-func (d *FlexibleInstrumentUpdateDecoder) decodeFlexibleInstrumentUpdate(r *fastcore.Reader, pmArg *fastcore.PMAP, m *FlexibleInstrumentUpdate) error {
-	pm := *pmArg
-	_ = pm
+func (d *FlexibleInstrumentUpdateDecoder) decodeFlexibleInstrumentUpdate(r *fastcore.Reader, pm uint64, m *FlexibleInstrumentUpdate) error {
+	var pmBit bool
 	m.HasStrikePrice = false
 	m.HasPutOrCall = false
 	m.HasOptAttribute = false
 	m.HasExerciseStyle = false
 	m.MsgType = "BP"
 
-	if v, present, err := fastcore.DecodeUintIncrement(r, &pm, fastcore.W32, false, false, 0, &d.s_FlexibleInstrumentUpdateMsgSeqNum); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, false, false, 0, &d.s_FlexibleInstrumentUpdateMsgSeqNum); err != nil {
 		return err
 	} else if present {
 		m.MsgSeqNum = v
 	}
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_FlexibleInstrumentUpdateSenderCompID); err != nil {
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_FlexibleInstrumentUpdateSenderCompID); err != nil {
 		return err
 	} else if present {
 		m.SenderCompID = v
@@ -2573,7 +2801,7 @@ func (d *FlexibleInstrumentUpdateDecoder) decodeFlexibleInstrumentUpdate(r *fast
 	}
 	m.SecurityIDSource = "M"
 
-	if v, present, err := fastcore.DecodeBytes(r, &pm, fastcore.OpNone, fastcore.ASCIIKind, false, false, nil, &d.s_FlexibleInstrumentUpdateSecurityDesc); err != nil {
+	if v, present, err := fastcore.DecodeBytesBit(r, false, fastcore.OpNone, fastcore.ASCIIKind, false, false, nil, &d.s_FlexibleInstrumentUpdateSecurityDesc); err != nil {
 		return err
 	} else if present {
 		m.SecurityDesc = string(v)
@@ -2593,7 +2821,7 @@ func (d *FlexibleInstrumentUpdateDecoder) decodeFlexibleInstrumentUpdate(r *fast
 	} else if present {
 		m.MaturityDate = v
 	}
-	if v, present, err := fastcore.DecodeDecimal(r, &pm, fastcore.OpNone, true, false, fastcore.Decimal{Mant: 0, Exp: 0}, &d.s_FlexibleInstrumentUpdateStrikePrice); err != nil {
+	if v, present, err := fastcore.DecodeDecimalBit(r, false, fastcore.OpNone, true, false, fastcore.Decimal{Mant: 0, Exp: 0}, &d.s_FlexibleInstrumentUpdateStrikePrice); err != nil {
 		return err
 	} else if present {
 		m.StrikePrice = v
@@ -2648,12 +2876,17 @@ func (d *FlexibleInstrumentUpdateDecoder) decodeFlexibleInstrumentUpdate(r *fast
 	return nil
 }
 func (d *FlexibleInstrumentUpdateDecoder) decodeFlexibleInstrumentUpdateMarketSegmentGrpElem(r *fastcore.Reader, m *FlexibleInstrumentUpdateMarketSegmentGrpElem) error {
-	pm, err := r.ReadPMAP(d.pmap_FlexibleInstrumentUpdateMarketSegmentGrpElem)
-	if err != nil {
-		return err
+	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return err
+		}
 	}
-	d.pmap_FlexibleInstrumentUpdateMarketSegmentGrpElem = pm.Buffer()
-	if v, present, err := fastcore.DecodeUintCopy(r, &pm, false, false, 0, &d.s_FlexibleInstrumentUpdateMarketSegmentGrpElemMarketSegmentID); err != nil {
+	var pmBit bool
+	pmBit = pm >= 1<<63
+	pm <<= 1
+	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_FlexibleInstrumentUpdateMarketSegmentGrpElemMarketSegmentID); err != nil {
 		return err
 	} else if present {
 		m.MarketSegmentID = v
@@ -2665,12 +2898,14 @@ func (d *FlexibleInstrumentUpdateDecoder) decodeFlexibleInstrumentUpdateMarketSe
 // is already known and the stream carries no template-id framing; otherwise use
 // a Router.
 func (d *FlexibleInstrumentUpdateDecoder) Decode(r *fastcore.Reader, m *FlexibleInstrumentUpdate) error {
-	pm, err := r.ReadPMAP(d.pmap)
-	if err != nil {
-		return err
+	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return err
+		}
 	}
-	d.pmap = pm.Buffer()
-	return d.decodeFlexibleInstrumentUpdate(r, &pm, m)
+	return d.decodeFlexibleInstrumentUpdate(r, pm, m)
 }
 
 // Reset returns the decoder's dictionary to the undefined state. Call it when a
@@ -3077,7 +3312,6 @@ type Message interface{ isFASTMessage() }
 // value before calling Decode again. This reuse is what keeps decoding
 // allocation-free.
 type Router struct {
-	pmap    []byte
 	tidSlot fastcore.UintSlot
 
 	// ResetID is the template id of the feed's FAST reset control message
@@ -3133,12 +3367,16 @@ func (rt *Router) Reset() {
 // message (see ResetID) it resets all dictionaries and returns (nil, nil); the
 // caller should treat a nil Message as a consumed control message and continue.
 func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
-	pm, err := r.ReadPMAP(rt.pmap)
-	if err != nil {
-		return nil, err
+	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return nil, err
+		}
 	}
-	rt.pmap = pm.Buffer()
-	tid, _, err := fastcore.DecodeUint(r, &pm, fastcore.OpCopy, fastcore.W32, false, false, 0, &rt.tidSlot)
+	tidBit := pm >= 1<<63
+	pm <<= 1
+	tid, _, err := fastcore.DecodeUintCopyBit(r, tidBit, false, false, 0, &rt.tidSlot)
 	if err != nil {
 		return nil, err
 	}
@@ -3148,62 +3386,62 @@ func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
 	}
 	switch tid {
 	case 65:
-		if err := rt.MDPacketHeaderDec.decodeMDPacketHeader(r, &pm, &rt.MDPacketHeaderMsg); err != nil {
+		if err := rt.MDPacketHeaderDec.decodeMDPacketHeader(r, &rt.MDPacketHeaderMsg); err != nil {
 			return nil, err
 		}
 		return &rt.MDPacketHeaderMsg, nil
 	case 108:
-		if err := rt.ProductStateChangeDec.decodeProductStateChange(r, &pm, &rt.ProductStateChangeMsg); err != nil {
+		if err := rt.ProductStateChangeDec.decodeProductStateChange(r, pm, &rt.ProductStateChangeMsg); err != nil {
 			return nil, err
 		}
 		return &rt.ProductStateChangeMsg, nil
 	case 104:
-		if err := rt.MassInstrumentStateChangeDec.decodeMassInstrumentStateChange(r, &pm, &rt.MassInstrumentStateChangeMsg); err != nil {
+		if err := rt.MassInstrumentStateChangeDec.decodeMassInstrumentStateChange(r, pm, &rt.MassInstrumentStateChangeMsg); err != nil {
 			return nil, err
 		}
 		return &rt.MassInstrumentStateChangeMsg, nil
 	case 103:
-		if err := rt.InstrumentStateChangeDec.decodeInstrumentStateChange(r, &pm, &rt.InstrumentStateChangeMsg); err != nil {
+		if err := rt.InstrumentStateChangeDec.decodeInstrumentStateChange(r, pm, &rt.InstrumentStateChangeMsg); err != nil {
 			return nil, err
 		}
 		return &rt.InstrumentStateChangeMsg, nil
 	case 102:
-		if err := rt.DepthIncrementalDec.decodeDepthIncremental(r, &pm, &rt.DepthIncrementalMsg); err != nil {
+		if err := rt.DepthIncrementalDec.decodeDepthIncremental(r, pm, &rt.DepthIncrementalMsg); err != nil {
 			return nil, err
 		}
 		return &rt.DepthIncrementalMsg, nil
 	case 105:
-		if err := rt.ComplexInstrumentUpdateDec.decodeComplexInstrumentUpdate(r, &pm, &rt.ComplexInstrumentUpdateMsg); err != nil {
+		if err := rt.ComplexInstrumentUpdateDec.decodeComplexInstrumentUpdate(r, pm, &rt.ComplexInstrumentUpdateMsg); err != nil {
 			return nil, err
 		}
 		return &rt.ComplexInstrumentUpdateMsg, nil
 	case 106:
-		if err := rt.QuoteRequestDec.decodeQuoteRequest(r, &pm, &rt.QuoteRequestMsg); err != nil {
+		if err := rt.QuoteRequestDec.decodeQuoteRequest(r, pm, &rt.QuoteRequestMsg); err != nil {
 			return nil, err
 		}
 		return &rt.QuoteRequestMsg, nil
 	case 107:
-		if err := rt.CrossRequestDec.decodeCrossRequest(r, &pm, &rt.CrossRequestMsg); err != nil {
+		if err := rt.CrossRequestDec.decodeCrossRequest(r, pm, &rt.CrossRequestMsg); err != nil {
 			return nil, err
 		}
 		return &rt.CrossRequestMsg, nil
 	case 101:
-		if err := rt.DepthSnapshotDec.decodeDepthSnapshot(r, &pm, &rt.DepthSnapshotMsg); err != nil {
+		if err := rt.DepthSnapshotDec.decodeDepthSnapshot(r, pm, &rt.DepthSnapshotMsg); err != nil {
 			return nil, err
 		}
 		return &rt.DepthSnapshotMsg, nil
 	case 51:
-		if err := rt.IndexStatsDec.decodeIndexStats(r, &pm, &rt.IndexStatsMsg); err != nil {
+		if err := rt.IndexStatsDec.decodeIndexStats(r, pm, &rt.IndexStatsMsg); err != nil {
 			return nil, err
 		}
 		return &rt.IndexStatsMsg, nil
 	case 513:
-		if err := rt.TopOfBookImpliedDec.decodeTopOfBookImplied(r, &pm, &rt.TopOfBookImpliedMsg); err != nil {
+		if err := rt.TopOfBookImpliedDec.decodeTopOfBookImplied(r, pm, &rt.TopOfBookImpliedMsg); err != nil {
 			return nil, err
 		}
 		return &rt.TopOfBookImpliedMsg, nil
 	case 110:
-		if err := rt.FlexibleInstrumentUpdateDec.decodeFlexibleInstrumentUpdate(r, &pm, &rt.FlexibleInstrumentUpdateMsg); err != nil {
+		if err := rt.FlexibleInstrumentUpdateDec.decodeFlexibleInstrumentUpdate(r, pm, &rt.FlexibleInstrumentUpdateMsg); err != nil {
 			return nil, err
 		}
 		return &rt.FlexibleInstrumentUpdateMsg, nil

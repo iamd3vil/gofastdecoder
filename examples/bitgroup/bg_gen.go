@@ -18,39 +18,24 @@ type Level struct {
 // LevelDecoder decodes Level messages. Reuse it across messages; its
 // dictionary state persists as the field operators require.
 type LevelDecoder struct {
-	pmap         []byte
-	bg_LevelInfo []byte
 }
 
-func (d *LevelDecoder) decodeLevel(r *fastcore.Reader, pmArg *fastcore.PMAP, m *Level) error {
-	pm := *pmArg
-	_ = pm
+func (d *LevelDecoder) decodeLevel(r *fastcore.Reader, m *Level) error {
 	{
-		bg, err := r.ReadBitGroup(d.bg_LevelInfo)
-		if err != nil {
-			return err
+		bgBits, bgN, ok := r.TryReadBitGroup64()
+		if !ok {
+			var err error
+			if bgBits, bgN, err = r.ReadBitGroup64(); err != nil {
+				return err
+			}
 		}
-		d.bg_LevelInfo = bg.Buffer()
-		if v, err := bg.ReadBits(2); err != nil {
-			return err
-		} else {
-			m.UpdateAction = v
+		if bgN < 7 {
+			return fastcore.ErrEndOfStream
 		}
-		if v, err := bg.ReadBits(1); err != nil {
-			return err
-		} else {
-			m.EntryType = v
-		}
-		if v, err := bg.ReadBits(1); err != nil {
-			return err
-		} else {
-			m.EndOfBook = fastcore.Bool(v)
-		}
-		if v, err := bg.ReadBits(3); err != nil {
-			return err
-		} else {
-			m.PriceLevel = v
-		}
+		m.UpdateAction = bgBits >> 62
+		m.EntryType = (bgBits >> 61) & 0x1
+		m.EndOfBook = (bgBits>>60)&1 != 0
+		m.PriceLevel = (bgBits >> 57) & 0x7
 	}
 	return nil
 }
@@ -59,12 +44,10 @@ func (d *LevelDecoder) decodeLevel(r *fastcore.Reader, pmArg *fastcore.PMAP, m *
 // is already known and the stream carries no template-id framing; otherwise use
 // a Router.
 func (d *LevelDecoder) Decode(r *fastcore.Reader, m *Level) error {
-	pm, err := r.ReadPMAP(d.pmap)
-	if err != nil {
+	if err := r.SkipPMAP(); err != nil {
 		return err
 	}
-	d.pmap = pm.Buffer()
-	return d.decodeLevel(r, &pm, m)
+	return d.decodeLevel(r, m)
 }
 
 // Reset returns the decoder's dictionary to the undefined state. Call it when a
@@ -89,7 +72,6 @@ type Message interface{ isFASTMessage() }
 // value before calling Decode again. This reuse is what keeps decoding
 // allocation-free.
 type Router struct {
-	pmap    []byte
 	tidSlot fastcore.UintSlot
 
 	// ResetID is the template id of the feed's FAST reset control message
@@ -112,12 +94,16 @@ func (rt *Router) Reset() {
 // message (see ResetID) it resets all dictionaries and returns (nil, nil); the
 // caller should treat a nil Message as a consumed control message and continue.
 func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
-	pm, err := r.ReadPMAP(rt.pmap)
-	if err != nil {
-		return nil, err
+	pm, ok := r.TryReadPMAP64()
+	if !ok {
+		var err error
+		if pm, err = r.ReadPMAP64(); err != nil {
+			return nil, err
+		}
 	}
-	rt.pmap = pm.Buffer()
-	tid, _, err := fastcore.DecodeUint(r, &pm, fastcore.OpCopy, fastcore.W32, false, false, 0, &rt.tidSlot)
+	tidBit := pm >= 1<<63
+	pm <<= 1
+	tid, _, err := fastcore.DecodeUintCopyBit(r, tidBit, false, false, 0, &rt.tidSlot)
 	if err != nil {
 		return nil, err
 	}
@@ -127,7 +113,7 @@ func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
 	}
 	switch tid {
 	case 5:
-		if err := rt.LevelDec.decodeLevel(r, &pm, &rt.LevelMsg); err != nil {
+		if err := rt.LevelDec.decodeLevel(r, &rt.LevelMsg); err != nil {
 			return nil, err
 		}
 		return &rt.LevelMsg, nil

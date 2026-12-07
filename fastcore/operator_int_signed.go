@@ -50,7 +50,11 @@ func DecodeIntNone(r *Reader, optional bool) (int64, bool, error) {
 }
 
 func DecodeIntDefault(r *Reader, pm *PMAP, optional, hasInitial bool, initial int64) (int64, bool, error) {
-	if pm.Next() {
+	return DecodeIntDefaultBit(r, pm.Next(), optional, hasInitial, initial)
+}
+
+func DecodeIntDefaultBit(r *Reader, pmBit, optional, hasInitial bool, initial int64) (int64, bool, error) {
+	if pmBit {
 		if optional {
 			v, null, err := r.ReadNullableInt()
 			if err != nil || null {
@@ -71,14 +75,22 @@ func DecodeIntDefault(r *Reader, pm *PMAP, optional, hasInitial bool, initial in
 }
 
 func DecodeIntCopy(r *Reader, pm *PMAP, optional, hasInitial bool, initial int64, slot *IntSlot) (int64, bool, error) {
-	if pm.Next() {
+	return DecodeIntCopyBit(r, pm.Next(), optional, hasInitial, initial, slot)
+}
+
+func DecodeIntCopyBit(r *Reader, pmBit, optional, hasInitial bool, initial int64, slot *IntSlot) (int64, bool, error) {
+	if pmBit {
 		return readIntPrevious(r, optional, slot)
 	}
 	return resolveIntPrevious(optional, hasInitial, initial, slot)
 }
 
 func DecodeIntIncrement(r *Reader, pm *PMAP, width IntWidth, optional, hasInitial bool, initial int64, slot *IntSlot) (int64, bool, error) {
-	if pm.Next() {
+	return DecodeIntIncrementBit(r, pm.Next(), width, optional, hasInitial, initial, slot)
+}
+
+func DecodeIntIncrementBit(r *Reader, pmBit bool, width IntWidth, optional, hasInitial bool, initial int64, slot *IntSlot) (int64, bool, error) {
+	if pmBit {
 		return readIntPrevious(r, optional, slot)
 	}
 	if slot.State == Assigned {
