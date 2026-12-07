@@ -20,17 +20,93 @@ type PxDecoder struct {
 }
 
 func (d *PxDecoder) decodePx(r *fastcore.Reader, pm uint64, m *Px) error {
-	var pmBit bool
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if exp, present, err := fastcore.DecodeIntCopyBit(r, pmBit, false, false, 0, &d.s_PxSizeExp); err != nil {
-		return err
-	} else if present {
-		mant, _, merr := fastcore.DecodeIntDelta(r, false, false, 0, &d.s_PxSizeMant)
-		if merr != nil {
-			return merr
+	if expBit := pm >= 1<<63; expBit {
+		pm <<= 1
+		v, ok := r.TryReadInt()
+		if !ok {
+			var err error
+			if v, err = r.ReadInt(); err != nil {
+				return err
+			}
 		}
-		m.Size = fastcore.Decimal{Mant: mant, Exp: int32(exp)}
+		d.s_PxSizeExp.State, d.s_PxSizeExp.Val = fastcore.Assigned, v
+		expVal := int32(v)
+		{
+			dv, ok := r.TryReadInt()
+			if !ok {
+				var err error
+				if dv, err = r.ReadInt(); err != nil {
+					return err
+				}
+			}
+			var base int64
+			if d.s_PxSizeMant.State == fastcore.Assigned {
+				base = d.s_PxSizeMant.Val
+			} else {
+				var err error
+				if base, err = fastcore.ResolveIntDeltaBase(&d.s_PxSizeMant, false, 0); err != nil {
+					return err
+				}
+			}
+			v := base + dv
+			d.s_PxSizeMant.State, d.s_PxSizeMant.Val = fastcore.Assigned, v
+			m.Size = fastcore.Decimal{Mant: v, Exp: expVal}
+		}
+	} else {
+		pm <<= 1
+		if d.s_PxSizeExp.State == fastcore.Assigned {
+			expVal := int32(d.s_PxSizeExp.Val)
+			{
+				dv, ok := r.TryReadInt()
+				if !ok {
+					var err error
+					if dv, err = r.ReadInt(); err != nil {
+						return err
+					}
+				}
+				var base int64
+				if d.s_PxSizeMant.State == fastcore.Assigned {
+					base = d.s_PxSizeMant.Val
+				} else {
+					var err error
+					if base, err = fastcore.ResolveIntDeltaBase(&d.s_PxSizeMant, false, 0); err != nil {
+						return err
+					}
+				}
+				v := base + dv
+				d.s_PxSizeMant.State, d.s_PxSizeMant.Val = fastcore.Assigned, v
+				m.Size = fastcore.Decimal{Mant: v, Exp: expVal}
+			}
+		} else {
+			v, present, err := fastcore.ResolveIntAbsent(false, false, 0, &d.s_PxSizeExp)
+			if err != nil {
+				return err
+			}
+			if present {
+				expVal := int32(v)
+				{
+					dv, ok := r.TryReadInt()
+					if !ok {
+						var err error
+						if dv, err = r.ReadInt(); err != nil {
+							return err
+						}
+					}
+					var base int64
+					if d.s_PxSizeMant.State == fastcore.Assigned {
+						base = d.s_PxSizeMant.Val
+					} else {
+						var err error
+						if base, err = fastcore.ResolveIntDeltaBase(&d.s_PxSizeMant, false, 0); err != nil {
+							return err
+						}
+					}
+					v := base + dv
+					d.s_PxSizeMant.State, d.s_PxSizeMant.Val = fastcore.Assigned, v
+					m.Size = fastcore.Decimal{Mant: v, Exp: expVal}
+				}
+			}
+		}
 	}
 	return nil
 }
@@ -74,21 +150,110 @@ type OptPxDecoder struct {
 }
 
 func (d *OptPxDecoder) decodeOptPx(r *fastcore.Reader, pm uint64, m *OptPx) error {
-	var pmBit bool
 	m.HasSize = false
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if exp, present, err := fastcore.DecodeIntCopyBit(r, pmBit, true, false, 0, &d.s_OptPxSizeExp); err != nil {
-		return err
-	} else if present {
-		pmBit = pm >= 1<<63
+	if expBit := pm >= 1<<63; expBit {
 		pm <<= 1
-		mant, _, merr := fastcore.DecodeIntCopyBit(r, pmBit, false, false, 0, &d.s_OptPxSizeMant)
-		if merr != nil {
-			return merr
+		v, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
 		}
-		m.Size = fastcore.Decimal{Mant: mant, Exp: int32(exp)}
-		m.HasSize = true
+		if null {
+			d.s_OptPxSizeExp.State = fastcore.Empty
+		} else {
+			d.s_OptPxSizeExp.State, d.s_OptPxSizeExp.Val = fastcore.Assigned, v
+			expVal := int32(v)
+			if pm >= 1<<63 {
+				v, ok := r.TryReadInt()
+				if !ok {
+					var err error
+					if v, err = r.ReadInt(); err != nil {
+						return err
+					}
+				}
+				d.s_OptPxSizeMant.State, d.s_OptPxSizeMant.Val = fastcore.Assigned, v
+				m.Size = fastcore.Decimal{Mant: v, Exp: expVal}
+				m.HasSize = true
+			} else if d.s_OptPxSizeMant.State == fastcore.Assigned {
+				m.Size = fastcore.Decimal{Mant: d.s_OptPxSizeMant.Val, Exp: expVal}
+				m.HasSize = true
+			} else {
+				v, present, err := fastcore.ResolveIntAbsent(false, false, 0, &d.s_OptPxSizeMant)
+				if err != nil {
+					return err
+				}
+				if present {
+					m.Size = fastcore.Decimal{Mant: v, Exp: expVal}
+					m.HasSize = true
+				}
+			}
+			pm <<= 1
+		}
+	} else {
+		pm <<= 1
+		if d.s_OptPxSizeExp.State == fastcore.Assigned {
+			expVal := int32(d.s_OptPxSizeExp.Val)
+			if pm >= 1<<63 {
+				v, ok := r.TryReadInt()
+				if !ok {
+					var err error
+					if v, err = r.ReadInt(); err != nil {
+						return err
+					}
+				}
+				d.s_OptPxSizeMant.State, d.s_OptPxSizeMant.Val = fastcore.Assigned, v
+				m.Size = fastcore.Decimal{Mant: v, Exp: expVal}
+				m.HasSize = true
+			} else if d.s_OptPxSizeMant.State == fastcore.Assigned {
+				m.Size = fastcore.Decimal{Mant: d.s_OptPxSizeMant.Val, Exp: expVal}
+				m.HasSize = true
+			} else {
+				v, present, err := fastcore.ResolveIntAbsent(false, false, 0, &d.s_OptPxSizeMant)
+				if err != nil {
+					return err
+				}
+				if present {
+					m.Size = fastcore.Decimal{Mant: v, Exp: expVal}
+					m.HasSize = true
+				}
+			}
+			pm <<= 1
+		} else if d.s_OptPxSizeExp.State == fastcore.Undefined {
+			v, present, err := fastcore.ResolveIntAbsent(true, false, 0, &d.s_OptPxSizeExp)
+			if err != nil {
+				return err
+			}
+			if present {
+				expVal := int32(v)
+				if pm >= 1<<63 {
+					v, ok := r.TryReadInt()
+					if !ok {
+						var err error
+						if v, err = r.ReadInt(); err != nil {
+							return err
+						}
+					}
+					d.s_OptPxSizeMant.State, d.s_OptPxSizeMant.Val = fastcore.Assigned, v
+					m.Size = fastcore.Decimal{Mant: v, Exp: expVal}
+					m.HasSize = true
+				} else if d.s_OptPxSizeMant.State == fastcore.Assigned {
+					m.Size = fastcore.Decimal{Mant: d.s_OptPxSizeMant.Val, Exp: expVal}
+					m.HasSize = true
+				} else {
+					v, present, err := fastcore.ResolveIntAbsent(false, false, 0, &d.s_OptPxSizeMant)
+					if err != nil {
+						return err
+					}
+					if present {
+						m.Size = fastcore.Decimal{Mant: v, Exp: expVal}
+						m.HasSize = true
+					}
+				}
+				pm <<= 1
+			}
+		}
 	}
 	return nil
 }
@@ -163,12 +328,26 @@ func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
 			return nil, err
 		}
 	}
-	tidBit := pm >= 1<<63
-	pm <<= 1
-	tid, _, err := fastcore.DecodeUintCopyBit(r, tidBit, false, false, 0, &rt.tidSlot)
-	if err != nil {
-		return nil, err
+	var tid uint64
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return nil, err
+			}
+		}
+		rt.tidSlot.State, rt.tidSlot.Val = fastcore.Assigned, v
+		tid = v
+	} else if rt.tidSlot.State == fastcore.Assigned {
+		tid = rt.tidSlot.Val
+	} else {
+		var err error
+		if tid, _, err = fastcore.ResolveUintAbsent(false, false, 0, &rt.tidSlot); err != nil {
+			return nil, err
+		}
 	}
+	pm <<= 1
 	if rt.ResetID != 0 && tid == uint64(rt.ResetID) {
 		rt.Reset()
 		return nil, nil

@@ -45,8 +45,8 @@ caller (Decode or the Router), which has already consumed the template-id bit. *
 func (d *{{.Recv}}Decoder) {{.Name}}(r *fastcore.Reader, m *{{.Struct}}) error {
 {{else if eq .PMAPMode 1 -}}
 func (d *{{.Recv}}Decoder) {{.Name}}(r *fastcore.Reader, pm uint64, m *{{.Struct}}) error {
-	var pmBit bool
-{{else -}}
+{{if .UsesPMBit}}	var pmBit bool
+{{end}}{{else -}}
 func (d *{{.Recv}}Decoder) {{.Name}}(r *fastcore.Reader, pm *fastcore.PMAP, m *{{.Struct}}) error {
 {{end}}{{range .Resets}}	m.{{.}} = false
 {{end}}{{range .Steps}}{{.}}
@@ -65,8 +65,8 @@ func (d *{{.Recv}}Decoder) {{.Name}}(r *fastcore.Reader, m *{{.Struct}}) error {
 			return err
 		}
 	}
-	var pmBit bool
-{{else if eq .PMAPMode 2}}	pmVal, err := r.ReadPMAP(d.{{.Buf}})
+{{if .UsesPMBit}}	var pmBit bool
+{{end}}{{else if eq .PMAPMode 2}}	pmVal, err := r.ReadPMAP(d.{{.Buf}})
 	if err != nil {
 		return err
 	}
@@ -161,12 +161,26 @@ func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
 			return nil, err
 		}
 	}
-	tidBit := pm >= 1<<63
-	pm <<= 1
-	tid, _, err := fastcore.DecodeUintCopyBit(r, tidBit, false, false, 0, &rt.tidSlot)
-	if err != nil {
-		return nil, err
+	var tid uint64
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return nil, err
+			}
+		}
+		rt.tidSlot.State, rt.tidSlot.Val = fastcore.Assigned, v
+		tid = v
+	} else if rt.tidSlot.State == fastcore.Assigned {
+		tid = rt.tidSlot.Val
+	} else {
+		var err error
+		if tid, _, err = fastcore.ResolveUintAbsent(false, false, 0, &rt.tidSlot); err != nil {
+			return nil, err
+		}
 	}
+	pm <<= 1
 {{else}}	pm, err := r.ReadPMAP(rt.pmap)
 	if err != nil {
 		return nil, err
@@ -207,14 +221,16 @@ func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
 {{- end -}}
 
 {{- define "fieldConstant" -}}
-{{if .Optional}}{{if .UsePMAP64}}	pmBit = pm >= 1<<63
-	pm <<= 1
-	if pmBit {
-{{else}}	if pm.Next() {
-{{end}}		m.{{.Field}} = {{.Assign}}
+{{if .Optional}}{{if .UsePMAP64}}	if pm >= 1<<63 {
+		m.{{.Field}} = {{.Assign}}
 		m.Has{{.Field}} = true
 	}
-{{else}}	m.{{.Field}} = {{.Assign}}
+	pm <<= 1
+{{else}}	if pm.Next() {
+		m.{{.Field}} = {{.Assign}}
+		m.Has{{.Field}} = true
+	}
+{{end}}{{else}}	m.{{.Field}} = {{.Assign}}
 {{end}}
 {{- end -}}
 
@@ -369,19 +385,48 @@ MSB-first across its data bits (FAST 1.2). */}}
 {{- end -}}
 
 {{- define "group" -}}
-{{if .Optional}}{{if .UsePMAP64}}	pmBit = pm >= 1<<63
-	pm <<= 1
-	if pmBit {
-{{else}}	if pm.Next() {
-{{end}}		m.Has{{.Field}} = true
+{{if .Optional}}{{if .UsePMAP64}}	if pm >= 1<<63 {
+		m.Has{{.Field}} = true
 		if err := d.decode{{.Method}}(r, &m.{{.Field}}); err != nil {
 			return err
 		}
 	}
-{{else}}	if err := d.decode{{.Method}}(r, &m.{{.Field}}); err != nil {
+	pm <<= 1
+{{else}}	if pm.Next() {
+		m.Has{{.Field}} = true
+		if err := d.decode{{.Method}}(r, &m.{{.Field}}); err != nil {
+			return err
+		}
+	}
+{{end}}{{else}}	if err := d.decode{{.Method}}(r, &m.{{.Field}}); err != nil {
 		return err
 	}
 {{end}}
+{{- end -}}
+
+{{- define "sequenceInline" -}}
+	{
+		var n uint64
+		var present bool
+{{.DecodeLen}}
+		if present {
+			if n > uint64(r.Remaining()) {
+				return fmt.Errorf("fast: sequence {{.Field}} length %d exceeds %d remaining bytes", n, r.Remaining())
+			}
+			if cap(m.{{.Field}}) < int(n) {
+				m.{{.Field}} = make([]{{.Elem}}, n)
+			} else {
+				m.{{.Field}} = m.{{.Field}}[:n]
+			}
+			for i := range m.{{.Field}} {
+				if err := d.decode{{.Elem}}(r, &m.{{.Field}}[i]); err != nil {
+					return err
+				}
+			}
+		} else {
+			m.{{.Field}} = m.{{.Field}}[:0]
+		}
+	}
 {{- end -}}
 
 {{- define "sequence" -}}
@@ -420,9 +465,8 @@ MSB-first across its data bits (FAST 1.2). */}}
 
 {{- define "sequenceConstant" -}}
 	{
-{{if .Optional}}{{if .UsePMAP64}}		pmBit = pm >= 1<<63
+{{if .Optional}}{{if .UsePMAP64}}		present := pm >= 1<<63
 		pm <<= 1
-		present := pmBit
 {{else}}		present := pm.Next()
 {{end}}{{else}}		present := true
 {{end}}		if present {

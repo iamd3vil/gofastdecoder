@@ -166,6 +166,12 @@ func DecodeDecimalDelta(r *Reader, optional, hasInitial bool, initMant int64, in
 	return mant, exp, true, nil
 }
 
+// ResolveDecimalDeltaBase resolves the base value for a decimal delta when
+// slot.State is not Assigned.
+func ResolveDecimalDeltaBase(slot *DecimalSlot, hasInitial bool, initMant int64, initExp int32) (mant int64, exp int32, err error) {
+	return decimalDeltaBase(slot, hasInitial, initMant, initExp)
+}
+
 // decimalDeltaBase resolves the base value for a decimal delta. The default
 // base is mantissa 0, exponent 0 (§6.3.7.2).
 func decimalDeltaBase(slot *DecimalSlot, hasInitial bool, initMant int64, initExp int32) (mant int64, exp int32, err error) {

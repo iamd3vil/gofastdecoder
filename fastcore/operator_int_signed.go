@@ -135,6 +135,18 @@ func readIntPrevious(r *Reader, optional bool, slot *IntSlot) (int64, bool, erro
 	return v, true, nil
 }
 
+// ResolveIntAbsent resolves an absent-on-wire copy or increment signed field
+// when slot.State is Undefined or Empty.
+func ResolveIntAbsent(optional, hasInitial bool, initial int64, slot *IntSlot) (int64, bool, error) {
+	return resolveIntPrevious(optional, hasInitial, initial, slot)
+}
+
+// ResolveIntDeltaBase resolves the base value for a signed delta when
+// slot.State is not Assigned.
+func ResolveIntDeltaBase(slot *IntSlot, hasInitial bool, initial int64) (int64, error) {
+	return intDeltaBase(slot, hasInitial, initial)
+}
+
 func resolveIntPrevious(optional, hasInitial bool, initial int64, slot *IntSlot) (int64, bool, error) {
 	switch slot.State {
 	case Assigned:

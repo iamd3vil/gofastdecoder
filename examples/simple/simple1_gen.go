@@ -23,28 +23,72 @@ type TestDecoder struct {
 }
 
 func (d *TestDecoder) decodeTest(r *fastcore.Reader, pm uint64, m *Test) error {
-	var pmBit bool
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_TestField1); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_TestField1.State, d.s_TestField1.Val = fastcore.Assigned, v
 		m.Field1 = v
+	} else if d.s_TestField1.State == fastcore.Assigned {
+		m.Field1 = d.s_TestField1.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_TestField1)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.Field1 = v
+		}
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_TestField2); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_TestField2.State, d.s_TestField2.Val = fastcore.Assigned, v
 		m.Field2 = v
+	} else if d.s_TestField2.State == fastcore.Assigned {
+		m.Field2 = d.s_TestField2.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_TestField2)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.Field2 = v
+		}
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_TestField3); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_TestField3.State, d.s_TestField3.Val = fastcore.Assigned, v
 		m.Field3 = v
+	} else if d.s_TestField3.State == fastcore.Assigned {
+		m.Field3 = d.s_TestField3.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_TestField3)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.Field3 = v
+		}
 	}
+	pm <<= 1
 	return nil
 }
 
@@ -116,12 +160,26 @@ func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
 			return nil, err
 		}
 	}
-	tidBit := pm >= 1<<63
-	pm <<= 1
-	tid, _, err := fastcore.DecodeUintCopyBit(r, tidBit, false, false, 0, &rt.tidSlot)
-	if err != nil {
-		return nil, err
+	var tid uint64
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return nil, err
+			}
+		}
+		rt.tidSlot.State, rt.tidSlot.Val = fastcore.Assigned, v
+		tid = v
+	} else if rt.tidSlot.State == fastcore.Assigned {
+		tid = rt.tidSlot.Val
+	} else {
+		var err error
+		if tid, _, err = fastcore.ResolveUintAbsent(false, false, 0, &rt.tidSlot); err != nil {
+			return nil, err
+		}
 	}
+	pm <<= 1
 	if rt.ResetID != 0 && tid == uint64(rt.ResetID) {
 		rt.Reset()
 		return nil, nil

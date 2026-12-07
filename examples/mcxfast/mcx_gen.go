@@ -18,23 +18,25 @@ type MDPacketHeader struct {
 // MDPacketHeaderDecoder decodes MDPacketHeader messages. Reuse it across messages; its
 // dictionary state persists as the field operators require.
 type MDPacketHeaderDecoder struct {
-	s_MDPacketHeaderSenderCompID fastcore.UintSlot
-	s_MDPacketHeaderPacketSeqNum fastcore.BytesSlot
-	s_MDPacketHeaderSendingTime  fastcore.BytesSlot
 }
 
 func (d *MDPacketHeaderDecoder) decodeMDPacketHeader(r *fastcore.Reader, m *MDPacketHeader) error {
-	if v, present, err := fastcore.DecodeUintNone(r, false); err != nil {
-		return err
-	} else if present {
+	{
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
 		m.SenderCompID = v
 	}
-	if v, present, err := fastcore.DecodeBytesBit(r, false, fastcore.OpNone, fastcore.ByteVectorKind, false, false, nil, &d.s_MDPacketHeaderPacketSeqNum); err != nil {
+	if v, present, err := fastcore.DecodeBytesBit(r, false, fastcore.OpNone, fastcore.ByteVectorKind, false, false, nil, nil); err != nil {
 		return err
 	} else if present {
 		m.PacketSeqNum = v
 	}
-	if v, present, err := fastcore.DecodeBytesBit(r, false, fastcore.OpNone, fastcore.ByteVectorKind, false, false, nil, &d.s_MDPacketHeaderSendingTime); err != nil {
+	if v, present, err := fastcore.DecodeBytesBit(r, false, fastcore.OpNone, fastcore.ByteVectorKind, false, false, nil, nil); err != nil {
 		return err
 	} else if present {
 		m.SendingTime = v
@@ -56,9 +58,6 @@ func (d *MDPacketHeaderDecoder) Decode(r *fastcore.Reader, m *MDPacketHeader) er
 // FAST dictionary reset occurs (e.g. at the start of each datagram for a feed
 // with global dictionary scope).
 func (d *MDPacketHeaderDecoder) Reset() {
-	d.s_MDPacketHeaderSenderCompID.Reset()
-	d.s_MDPacketHeaderPacketSeqNum.Reset()
-	d.s_MDPacketHeaderSendingTime.Reset()
 }
 
 // isFASTMessage marks MDPacketHeader as a Message.
@@ -84,87 +83,168 @@ type ProductStateChange struct {
 // ProductStateChangeDecoder decodes ProductStateChange messages. Reuse it across messages; its
 // dictionary state persists as the field operators require.
 type ProductStateChangeDecoder struct {
-	s_ProductStateChangeMsgSeqNum           fastcore.UintSlot
-	s_ProductStateChangeSenderCompID        fastcore.UintSlot
-	s_ProductStateChangeMarketSegmentID     fastcore.UintSlot
-	s_ProductStateChangeTradingSessionID    fastcore.UintSlot
-	s_ProductStateChangeTradingSessionSubID fastcore.UintSlot
-	s_ProductStateChangeTradSesStatus       fastcore.UintSlot
-	s_ProductStateChangeMarketCondition     fastcore.UintSlot
-	s_ProductStateChangeFastMarketIndicator fastcore.UintSlot
-	s_ProductStateChangeTransactTime        fastcore.IntSlot
-	s_ProductStateChangeTESTradSesStatus    fastcore.UintSlot
+	s_ProductStateChangeMsgSeqNum       fastcore.UintSlot
+	s_ProductStateChangeSenderCompID    fastcore.UintSlot
+	s_ProductStateChangeMarketSegmentID fastcore.UintSlot
 }
 
 func (d *ProductStateChangeDecoder) decodeProductStateChange(r *fastcore.Reader, pm uint64, m *ProductStateChange) error {
-	var pmBit bool
 	m.HasMarketCondition = false
 	m.HasTESTradSesStatus = false
 	m.MsgType = "h"
 
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, false, false, 0, &d.s_ProductStateChangeMsgSeqNum); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_ProductStateChangeMsgSeqNum.State, d.s_ProductStateChangeMsgSeqNum.Val = fastcore.Assigned, v
 		m.MsgSeqNum = v
+	} else if d.s_ProductStateChangeMsgSeqNum.State == fastcore.Assigned {
+		d.s_ProductStateChangeMsgSeqNum.Val = (d.s_ProductStateChangeMsgSeqNum.Val + 1) & 0xFFFFFFFF
+		m.MsgSeqNum = d.s_ProductStateChangeMsgSeqNum.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_ProductStateChangeMsgSeqNum)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.MsgSeqNum = v
+		}
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_ProductStateChangeSenderCompID); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_ProductStateChangeSenderCompID.State, d.s_ProductStateChangeSenderCompID.Val = fastcore.Assigned, v
 		m.SenderCompID = v
+	} else if d.s_ProductStateChangeSenderCompID.State == fastcore.Assigned {
+		m.SenderCompID = d.s_ProductStateChangeSenderCompID.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_ProductStateChangeSenderCompID)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.SenderCompID = v
+		}
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_ProductStateChangeMarketSegmentID); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_ProductStateChangeMarketSegmentID.State, d.s_ProductStateChangeMarketSegmentID.Val = fastcore.Assigned, v
 		m.MarketSegmentID = v
+	} else if d.s_ProductStateChangeMarketSegmentID.State == fastcore.Assigned {
+		m.MarketSegmentID = d.s_ProductStateChangeMarketSegmentID.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_ProductStateChangeMarketSegmentID)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.MarketSegmentID = v
+		}
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 0); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
 		m.TradingSessionID = TradingSessionID(v)
+	} else {
+		m.TradingSessionID = TradingSessionID(0)
 	}
-	if v, present, err := fastcore.DecodeUintNone(r, false); err != nil {
-		return err
-	} else if present {
+	pm <<= 1
+	{
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
 		m.TradingSessionSubID = TradingSessionSubID(v)
 	}
-	if v, present, err := fastcore.DecodeUintNone(r, false); err != nil {
-		return err
-	} else if present {
+	{
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
 		m.TradSesStatus = TradSesStatus(v)
 	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, true, 0); err != nil {
-		return err
-	} else if present {
-		m.MarketCondition = MarketCondition(v)
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			m.MarketCondition = MarketCondition(v)
+			m.HasMarketCondition = true
+		}
+	} else {
+		m.MarketCondition = MarketCondition(0)
 		m.HasMarketCondition = true
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 0); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
 		m.FastMarketIndicator = FastMarketIndicator(v)
+	} else {
+		m.FastMarketIndicator = FastMarketIndicator(0)
 	}
-	if v, present, err := fastcore.DecodeIntNone(r, false); err != nil {
-		return err
-	} else if present {
-		m.TransactTime = fastcore.TimestampUTC(v, fastcore.UnitNanosecond)
+	pm <<= 1
+	{
+		v, ok := r.TryReadInt()
+		if !ok {
+			var err error
+			if v, err = r.ReadInt(); err != nil {
+				return err
+			}
+		}
+		m.TransactTime = time.Unix(0, v).UTC()
 	}
-	if v, present, err := fastcore.DecodeUintNone(r, true); err != nil {
-		return err
-	} else if present {
-		m.TESTradSesStatus = TradSesStatus(v)
-		m.HasTESTradSesStatus = true
+	{
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			m.TESTradSesStatus = TradSesStatus(v)
+			m.HasTESTradSesStatus = true
+		}
 	}
 	return nil
 }
@@ -190,13 +270,6 @@ func (d *ProductStateChangeDecoder) Reset() {
 	d.s_ProductStateChangeMsgSeqNum.Reset()
 	d.s_ProductStateChangeSenderCompID.Reset()
 	d.s_ProductStateChangeMarketSegmentID.Reset()
-	d.s_ProductStateChangeTradingSessionID.Reset()
-	d.s_ProductStateChangeTradingSessionSubID.Reset()
-	d.s_ProductStateChangeTradSesStatus.Reset()
-	d.s_ProductStateChangeMarketCondition.Reset()
-	d.s_ProductStateChangeFastMarketIndicator.Reset()
-	d.s_ProductStateChangeTransactTime.Reset()
-	d.s_ProductStateChangeTESTradSesStatus.Reset()
 }
 
 // isFASTMessage marks ProductStateChange as a Message.
@@ -248,133 +321,261 @@ type MassInstrumentStateChangeDecoder struct {
 	s_MassInstrumentStateChangeSenderCompID                            fastcore.UintSlot
 	s_MassInstrumentStateChangeMarketSegmentID                         fastcore.UintSlot
 	s_MassInstrumentStateChangeInstrumentScopeProductComplex           fastcore.UintSlot
-	s_MassInstrumentStateChangeSecurityMassStatus                      fastcore.UintSlot
 	s_MassInstrumentStateChangeSecurityMassTradingStatus               fastcore.UintSlot
-	s_MassInstrumentStateChangeMassMarketCondition                     fastcore.UintSlot
-	s_MassInstrumentStateChangeFastMarketIndicator                     fastcore.UintSlot
-	s_MassInstrumentStateChangeSecurityMassTradingEvent                fastcore.UintSlot
-	s_MassInstrumentStateChangeMassSoldOutIndicator                    fastcore.UintSlot
 	s_MassInstrumentStateChangeTransactTime                            fastcore.IntSlot
-	s_MassInstrumentStateChangeTESSecurityMassStatus                   fastcore.UintSlot
-	s_MassInstrumentStateChangeSecMassStatGrpLen                       fastcore.UintSlot
-	s_MassInstrumentStateChangeLastFragment                            fastcore.UintSlot
-	s_MassInstrumentStateChangeSecMassStatGrpElemSecurityID            fastcore.IntSlot
-	s_MassInstrumentStateChangeSecMassStatGrpElemSecurityStatus        fastcore.UintSlot
 	s_MassInstrumentStateChangeSecMassStatGrpElemSecurityTradingStatus fastcore.UintSlot
-	s_MassInstrumentStateChangeSecMassStatGrpElemMarketCondition       fastcore.UintSlot
-	s_MassInstrumentStateChangeSecMassStatGrpElemSecurityTradingEvent  fastcore.UintSlot
-	s_MassInstrumentStateChangeSecMassStatGrpElemSoldOutIndicator      fastcore.UintSlot
 	s_MassInstrumentStateChangeSecMassStatGrpElemTESSecurityStatus     fastcore.UintSlot
 }
 
 func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChange(r *fastcore.Reader, pm uint64, m *MassInstrumentStateChange) error {
-	var pmBit bool
 	m.HasSecurityMassTradingStatus = false
 	m.HasSecurityMassTradingEvent = false
 	m.HasMassSoldOutIndicator = false
 	m.HasTESSecurityMassStatus = false
 	m.MsgType = "CO"
 
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, false, false, 0, &d.s_MassInstrumentStateChangeMsgSeqNum); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_MassInstrumentStateChangeMsgSeqNum.State, d.s_MassInstrumentStateChangeMsgSeqNum.Val = fastcore.Assigned, v
 		m.MsgSeqNum = v
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_MassInstrumentStateChangeSenderCompID); err != nil {
-		return err
-	} else if present {
-		m.SenderCompID = v
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_MassInstrumentStateChangeMarketSegmentID); err != nil {
-		return err
-	} else if present {
-		m.MarketSegmentID = v
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_MassInstrumentStateChangeInstrumentScopeProductComplex); err != nil {
-		return err
-	} else if present {
-		m.InstrumentScopeProductComplex = ProductComplex(v)
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 0); err != nil {
-		return err
-	} else if present {
-		m.SecurityMassStatus = SecurityStatus(v)
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, true, false, 0, &d.s_MassInstrumentStateChangeSecurityMassTradingStatus); err != nil {
-		return err
-	} else if present {
-		m.SecurityMassTradingStatus = SecurityTradingStatus(v)
-		m.HasSecurityMassTradingStatus = true
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 0); err != nil {
-		return err
-	} else if present {
-		m.MassMarketCondition = MarketCondition(v)
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 0); err != nil {
-		return err
-	} else if present {
-		m.FastMarketIndicator = FastMarketIndicator(v)
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
-		return err
-	} else if present {
-		m.SecurityMassTradingEvent = SecurityTradingEvent(v)
-		m.HasSecurityMassTradingEvent = true
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
-		return err
-	} else if present {
-		m.MassSoldOutIndicator = SoldOutIndicator(v)
-		m.HasMassSoldOutIndicator = true
-	}
-	if v, present, err := fastcore.DecodeIntDelta(r, false, false, 0, &d.s_MassInstrumentStateChangeTransactTime); err != nil {
-		return err
-	} else if present {
-		m.TransactTime = fastcore.TimestampUTC(v, fastcore.UnitNanosecond)
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, true, 0); err != nil {
-		return err
-	} else if present {
-		m.TESSecurityMassStatus = SecurityStatus(v)
-		m.HasTESSecurityMassStatus = true
-	}
-	{
-		pmBit = pm >= 1<<63
-		pm <<= 1
-		n, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 0)
+	} else if d.s_MassInstrumentStateChangeMsgSeqNum.State == fastcore.Assigned {
+		d.s_MassInstrumentStateChangeMsgSeqNum.Val = (d.s_MassInstrumentStateChangeMsgSeqNum.Val + 1) & 0xFFFFFFFF
+		m.MsgSeqNum = d.s_MassInstrumentStateChangeMsgSeqNum.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_MassInstrumentStateChangeMsgSeqNum)
 		if err != nil {
 			return err
 		}
 		if present {
-			// A length field comes off the wire unvalidated, and it is wide
-			// enough (uInt32/uInt64) to name a slice no machine can hold.
-			// Every element costs at least one byte to encode, so a length
-			// past the end of the frame is provably corrupt — reject it
-			// before allocating, or a single damaged datagram takes the
-			// process down with an unrecoverable out-of-memory.
+			m.MsgSeqNum = v
+		}
+	}
+	pm <<= 1
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_MassInstrumentStateChangeSenderCompID.State, d.s_MassInstrumentStateChangeSenderCompID.Val = fastcore.Assigned, v
+		m.SenderCompID = v
+	} else if d.s_MassInstrumentStateChangeSenderCompID.State == fastcore.Assigned {
+		m.SenderCompID = d.s_MassInstrumentStateChangeSenderCompID.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_MassInstrumentStateChangeSenderCompID)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.SenderCompID = v
+		}
+	}
+	pm <<= 1
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_MassInstrumentStateChangeMarketSegmentID.State, d.s_MassInstrumentStateChangeMarketSegmentID.Val = fastcore.Assigned, v
+		m.MarketSegmentID = v
+	} else if d.s_MassInstrumentStateChangeMarketSegmentID.State == fastcore.Assigned {
+		m.MarketSegmentID = d.s_MassInstrumentStateChangeMarketSegmentID.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_MassInstrumentStateChangeMarketSegmentID)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.MarketSegmentID = v
+		}
+	}
+	pm <<= 1
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_MassInstrumentStateChangeInstrumentScopeProductComplex.State, d.s_MassInstrumentStateChangeInstrumentScopeProductComplex.Val = fastcore.Assigned, v
+		m.InstrumentScopeProductComplex = ProductComplex(v)
+	} else if d.s_MassInstrumentStateChangeInstrumentScopeProductComplex.State == fastcore.Assigned {
+		m.InstrumentScopeProductComplex = ProductComplex(d.s_MassInstrumentStateChangeInstrumentScopeProductComplex.Val)
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_MassInstrumentStateChangeInstrumentScopeProductComplex)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.InstrumentScopeProductComplex = ProductComplex(v)
+		}
+	}
+	pm <<= 1
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		m.SecurityMassStatus = SecurityStatus(v)
+	} else {
+		m.SecurityMassStatus = SecurityStatus(0)
+	}
+	pm <<= 1
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if null {
+			d.s_MassInstrumentStateChangeSecurityMassTradingStatus.State = fastcore.Empty
+		} else {
+			d.s_MassInstrumentStateChangeSecurityMassTradingStatus.State, d.s_MassInstrumentStateChangeSecurityMassTradingStatus.Val = fastcore.Assigned, v
+			m.SecurityMassTradingStatus = SecurityTradingStatus(v)
+			m.HasSecurityMassTradingStatus = true
+		}
+	} else if d.s_MassInstrumentStateChangeSecurityMassTradingStatus.State == fastcore.Assigned {
+		m.SecurityMassTradingStatus = SecurityTradingStatus(d.s_MassInstrumentStateChangeSecurityMassTradingStatus.Val)
+		m.HasSecurityMassTradingStatus = true
+	} else if d.s_MassInstrumentStateChangeSecurityMassTradingStatus.State == fastcore.Undefined {
+		v, present, err := fastcore.ResolveUintAbsent(true, false, 0, &d.s_MassInstrumentStateChangeSecurityMassTradingStatus)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.SecurityMassTradingStatus = SecurityTradingStatus(v)
+			m.HasSecurityMassTradingStatus = true
+		}
+	}
+	pm <<= 1
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		m.MassMarketCondition = MarketCondition(v)
+	} else {
+		m.MassMarketCondition = MarketCondition(0)
+	}
+	pm <<= 1
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		m.FastMarketIndicator = FastMarketIndicator(v)
+	} else {
+		m.FastMarketIndicator = FastMarketIndicator(0)
+	}
+	pm <<= 1
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			m.SecurityMassTradingEvent = SecurityTradingEvent(v)
+			m.HasSecurityMassTradingEvent = true
+		}
+	}
+	pm <<= 1
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			m.MassSoldOutIndicator = SoldOutIndicator(v)
+			m.HasMassSoldOutIndicator = true
+		}
+	}
+	pm <<= 1
+	{
+		dv, ok := r.TryReadInt()
+		if !ok {
+			var err error
+			if dv, err = r.ReadInt(); err != nil {
+				return err
+			}
+		}
+		var base int64
+		if d.s_MassInstrumentStateChangeTransactTime.State == fastcore.Assigned {
+			base = d.s_MassInstrumentStateChangeTransactTime.Val
+		} else {
+			var err error
+			if base, err = fastcore.ResolveIntDeltaBase(&d.s_MassInstrumentStateChangeTransactTime, false, 0); err != nil {
+				return err
+			}
+		}
+		v := base + dv
+		d.s_MassInstrumentStateChangeTransactTime.State, d.s_MassInstrumentStateChangeTransactTime.Val = fastcore.Assigned, v
+		m.TransactTime = time.Unix(0, v).UTC()
+	}
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			m.TESSecurityMassStatus = SecurityStatus(v)
+			m.HasTESSecurityMassStatus = true
+		}
+	} else {
+		m.TESSecurityMassStatus = SecurityStatus(0)
+		m.HasTESSecurityMassStatus = true
+	}
+	pm <<= 1
+	{
+		var n uint64
+		var present bool
+		if pm >= 1<<63 {
+			v, ok := r.TryReadUint()
+			if !ok {
+				var err error
+				if v, err = r.ReadUint(); err != nil {
+					return err
+				}
+			}
+			n = v
+			present = true
+		} else {
+			n = 0
+			present = true
+		}
+		pm <<= 1
+		if present {
 			if n > uint64(r.Remaining()) {
 				return fmt.Errorf("fast: sequence SecMassStatGrp length %d exceeds %d remaining bytes", n, r.Remaining())
 			}
@@ -392,13 +593,19 @@ func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChange(r *fa
 			m.SecMassStatGrp = m.SecMassStatGrp[:0]
 		}
 	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 1); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
 		m.LastFragment = LastFragment(v)
+	} else {
+		m.LastFragment = LastFragment(1)
 	}
+	pm <<= 1
 	return nil
 }
 func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChangeSecMassStatGrpElem(r *fastcore.Reader, m *MassInstrumentStateChangeSecMassStatGrpElem) error {
@@ -409,64 +616,134 @@ func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChangeSecMas
 			return err
 		}
 	}
-	var pmBit bool
 	m.HasSecurityTradingStatus = false
 	m.HasSecurityTradingEvent = false
 	m.HasSoldOutIndicator = false
 	m.HasTESSecurityStatus = false
-	if v, present, err := fastcore.DecodeIntNone(r, false); err != nil {
-		return err
-	} else if present {
+	{
+		v, ok := r.TryReadInt()
+		if !ok {
+			var err error
+			if v, err = r.ReadInt(); err != nil {
+				return err
+			}
+		}
 		m.SecurityID = v
 	}
 	m.SecurityIDSource = "M"
 
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 0); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
 		m.SecurityStatus = SecurityStatus(v)
+	} else {
+		m.SecurityStatus = SecurityStatus(0)
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, true, false, 0, &d.s_MassInstrumentStateChangeSecMassStatGrpElemSecurityTradingStatus); err != nil {
-		return err
-	} else if present {
-		m.SecurityTradingStatus = SecurityTradingStatus(v)
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if null {
+			d.s_MassInstrumentStateChangeSecMassStatGrpElemSecurityTradingStatus.State = fastcore.Empty
+		} else {
+			d.s_MassInstrumentStateChangeSecMassStatGrpElemSecurityTradingStatus.State, d.s_MassInstrumentStateChangeSecMassStatGrpElemSecurityTradingStatus.Val = fastcore.Assigned, v
+			m.SecurityTradingStatus = SecurityTradingStatus(v)
+			m.HasSecurityTradingStatus = true
+		}
+	} else if d.s_MassInstrumentStateChangeSecMassStatGrpElemSecurityTradingStatus.State == fastcore.Assigned {
+		m.SecurityTradingStatus = SecurityTradingStatus(d.s_MassInstrumentStateChangeSecMassStatGrpElemSecurityTradingStatus.Val)
 		m.HasSecurityTradingStatus = true
+	} else if d.s_MassInstrumentStateChangeSecMassStatGrpElemSecurityTradingStatus.State == fastcore.Undefined {
+		v, present, err := fastcore.ResolveUintAbsent(true, false, 0, &d.s_MassInstrumentStateChangeSecMassStatGrpElemSecurityTradingStatus)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.SecurityTradingStatus = SecurityTradingStatus(v)
+			m.HasSecurityTradingStatus = true
+		}
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 0); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
 		m.MarketCondition = MarketCondition(v)
+	} else {
+		m.MarketCondition = MarketCondition(0)
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
-		return err
-	} else if present {
-		m.SecurityTradingEvent = SecurityTradingEvent(v)
-		m.HasSecurityTradingEvent = true
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			m.SecurityTradingEvent = SecurityTradingEvent(v)
+			m.HasSecurityTradingEvent = true
+		}
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
-		return err
-	} else if present {
-		m.SoldOutIndicator = SoldOutIndicator(v)
-		m.HasSoldOutIndicator = true
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			m.SoldOutIndicator = SoldOutIndicator(v)
+			m.HasSoldOutIndicator = true
+		}
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, true, false, 0, &d.s_MassInstrumentStateChangeSecMassStatGrpElemTESSecurityStatus); err != nil {
-		return err
-	} else if present {
-		m.TESSecurityStatus = SecurityStatus(v)
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if null {
+			d.s_MassInstrumentStateChangeSecMassStatGrpElemTESSecurityStatus.State = fastcore.Empty
+		} else {
+			d.s_MassInstrumentStateChangeSecMassStatGrpElemTESSecurityStatus.State, d.s_MassInstrumentStateChangeSecMassStatGrpElemTESSecurityStatus.Val = fastcore.Assigned, v
+			m.TESSecurityStatus = SecurityStatus(v)
+			m.HasTESSecurityStatus = true
+		}
+	} else if d.s_MassInstrumentStateChangeSecMassStatGrpElemTESSecurityStatus.State == fastcore.Assigned {
+		m.TESSecurityStatus = SecurityStatus(d.s_MassInstrumentStateChangeSecMassStatGrpElemTESSecurityStatus.Val)
 		m.HasTESSecurityStatus = true
+	} else if d.s_MassInstrumentStateChangeSecMassStatGrpElemTESSecurityStatus.State == fastcore.Undefined {
+		v, present, err := fastcore.ResolveUintAbsent(true, false, 0, &d.s_MassInstrumentStateChangeSecMassStatGrpElemTESSecurityStatus)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.TESSecurityStatus = SecurityStatus(v)
+			m.HasTESSecurityStatus = true
+		}
 	}
+	pm <<= 1
 	return nil
 }
 
@@ -492,22 +769,9 @@ func (d *MassInstrumentStateChangeDecoder) Reset() {
 	d.s_MassInstrumentStateChangeSenderCompID.Reset()
 	d.s_MassInstrumentStateChangeMarketSegmentID.Reset()
 	d.s_MassInstrumentStateChangeInstrumentScopeProductComplex.Reset()
-	d.s_MassInstrumentStateChangeSecurityMassStatus.Reset()
 	d.s_MassInstrumentStateChangeSecurityMassTradingStatus.Reset()
-	d.s_MassInstrumentStateChangeMassMarketCondition.Reset()
-	d.s_MassInstrumentStateChangeFastMarketIndicator.Reset()
-	d.s_MassInstrumentStateChangeSecurityMassTradingEvent.Reset()
-	d.s_MassInstrumentStateChangeMassSoldOutIndicator.Reset()
 	d.s_MassInstrumentStateChangeTransactTime.Reset()
-	d.s_MassInstrumentStateChangeTESSecurityMassStatus.Reset()
-	d.s_MassInstrumentStateChangeSecMassStatGrpLen.Reset()
-	d.s_MassInstrumentStateChangeLastFragment.Reset()
-	d.s_MassInstrumentStateChangeSecMassStatGrpElemSecurityID.Reset()
-	d.s_MassInstrumentStateChangeSecMassStatGrpElemSecurityStatus.Reset()
 	d.s_MassInstrumentStateChangeSecMassStatGrpElemSecurityTradingStatus.Reset()
-	d.s_MassInstrumentStateChangeSecMassStatGrpElemMarketCondition.Reset()
-	d.s_MassInstrumentStateChangeSecMassStatGrpElemSecurityTradingEvent.Reset()
-	d.s_MassInstrumentStateChangeSecMassStatGrpElemSoldOutIndicator.Reset()
 	d.s_MassInstrumentStateChangeSecMassStatGrpElemTESSecurityStatus.Reset()
 }
 
@@ -542,111 +806,262 @@ type InstrumentStateChangeDecoder struct {
 	s_InstrumentStateChangeMsgSeqNum             fastcore.UintSlot
 	s_InstrumentStateChangeSenderCompID          fastcore.UintSlot
 	s_InstrumentStateChangeMarketSegmentID       fastcore.UintSlot
-	s_InstrumentStateChangeSecurityID            fastcore.IntSlot
-	s_InstrumentStateChangeSecurityStatus        fastcore.UintSlot
 	s_InstrumentStateChangeSecurityTradingStatus fastcore.UintSlot
-	s_InstrumentStateChangeMarketCondition       fastcore.UintSlot
-	s_InstrumentStateChangeFastMarketIndicator   fastcore.UintSlot
 	s_InstrumentStateChangeSecurityTradingEvent  fastcore.UintSlot
 	s_InstrumentStateChangeSoldOutIndicator      fastcore.UintSlot
 	s_InstrumentStateChangeTransactTime          fastcore.IntSlot
-	s_InstrumentStateChangeTESSecurityStatus     fastcore.UintSlot
 }
 
 func (d *InstrumentStateChangeDecoder) decodeInstrumentStateChange(r *fastcore.Reader, pm uint64, m *InstrumentStateChange) error {
-	var pmBit bool
 	m.HasSecurityTradingStatus = false
 	m.HasSecurityTradingEvent = false
 	m.HasSoldOutIndicator = false
 	m.HasTESSecurityStatus = false
 	m.MsgType = "f"
 
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, false, false, 0, &d.s_InstrumentStateChangeMsgSeqNum); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_InstrumentStateChangeMsgSeqNum.State, d.s_InstrumentStateChangeMsgSeqNum.Val = fastcore.Assigned, v
 		m.MsgSeqNum = v
+	} else if d.s_InstrumentStateChangeMsgSeqNum.State == fastcore.Assigned {
+		d.s_InstrumentStateChangeMsgSeqNum.Val = (d.s_InstrumentStateChangeMsgSeqNum.Val + 1) & 0xFFFFFFFF
+		m.MsgSeqNum = d.s_InstrumentStateChangeMsgSeqNum.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_InstrumentStateChangeMsgSeqNum)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.MsgSeqNum = v
+		}
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_InstrumentStateChangeSenderCompID); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_InstrumentStateChangeSenderCompID.State, d.s_InstrumentStateChangeSenderCompID.Val = fastcore.Assigned, v
 		m.SenderCompID = v
+	} else if d.s_InstrumentStateChangeSenderCompID.State == fastcore.Assigned {
+		m.SenderCompID = d.s_InstrumentStateChangeSenderCompID.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_InstrumentStateChangeSenderCompID)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.SenderCompID = v
+		}
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_InstrumentStateChangeMarketSegmentID); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_InstrumentStateChangeMarketSegmentID.State, d.s_InstrumentStateChangeMarketSegmentID.Val = fastcore.Assigned, v
 		m.MarketSegmentID = v
+	} else if d.s_InstrumentStateChangeMarketSegmentID.State == fastcore.Assigned {
+		m.MarketSegmentID = d.s_InstrumentStateChangeMarketSegmentID.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_InstrumentStateChangeMarketSegmentID)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.MarketSegmentID = v
+		}
 	}
-	if v, present, err := fastcore.DecodeIntNone(r, false); err != nil {
-		return err
-	} else if present {
+	pm <<= 1
+	{
+		v, ok := r.TryReadInt()
+		if !ok {
+			var err error
+			if v, err = r.ReadInt(); err != nil {
+				return err
+			}
+		}
 		m.SecurityID = v
 	}
 	m.SecurityIDSource = "M"
 
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 0); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
 		m.SecurityStatus = SecurityStatus(v)
+	} else {
+		m.SecurityStatus = SecurityStatus(0)
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, true, false, 0, &d.s_InstrumentStateChangeSecurityTradingStatus); err != nil {
-		return err
-	} else if present {
-		m.SecurityTradingStatus = SecurityTradingStatus(v)
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if null {
+			d.s_InstrumentStateChangeSecurityTradingStatus.State = fastcore.Empty
+		} else {
+			d.s_InstrumentStateChangeSecurityTradingStatus.State, d.s_InstrumentStateChangeSecurityTradingStatus.Val = fastcore.Assigned, v
+			m.SecurityTradingStatus = SecurityTradingStatus(v)
+			m.HasSecurityTradingStatus = true
+		}
+	} else if d.s_InstrumentStateChangeSecurityTradingStatus.State == fastcore.Assigned {
+		m.SecurityTradingStatus = SecurityTradingStatus(d.s_InstrumentStateChangeSecurityTradingStatus.Val)
 		m.HasSecurityTradingStatus = true
+	} else if d.s_InstrumentStateChangeSecurityTradingStatus.State == fastcore.Undefined {
+		v, present, err := fastcore.ResolveUintAbsent(true, false, 0, &d.s_InstrumentStateChangeSecurityTradingStatus)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.SecurityTradingStatus = SecurityTradingStatus(v)
+			m.HasSecurityTradingStatus = true
+		}
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 0); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
 		m.MarketCondition = MarketCondition(v)
+	} else {
+		m.MarketCondition = MarketCondition(0)
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 0); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
 		m.FastMarketIndicator = FastMarketIndicator(v)
+	} else {
+		m.FastMarketIndicator = FastMarketIndicator(0)
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, true, false, 0, &d.s_InstrumentStateChangeSecurityTradingEvent); err != nil {
-		return err
-	} else if present {
-		m.SecurityTradingEvent = SecurityTradingEvent(v)
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if null {
+			d.s_InstrumentStateChangeSecurityTradingEvent.State = fastcore.Empty
+		} else {
+			d.s_InstrumentStateChangeSecurityTradingEvent.State, d.s_InstrumentStateChangeSecurityTradingEvent.Val = fastcore.Assigned, v
+			m.SecurityTradingEvent = SecurityTradingEvent(v)
+			m.HasSecurityTradingEvent = true
+		}
+	} else if d.s_InstrumentStateChangeSecurityTradingEvent.State == fastcore.Assigned {
+		m.SecurityTradingEvent = SecurityTradingEvent(d.s_InstrumentStateChangeSecurityTradingEvent.Val)
 		m.HasSecurityTradingEvent = true
+	} else if d.s_InstrumentStateChangeSecurityTradingEvent.State == fastcore.Undefined {
+		v, present, err := fastcore.ResolveUintAbsent(true, false, 0, &d.s_InstrumentStateChangeSecurityTradingEvent)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.SecurityTradingEvent = SecurityTradingEvent(v)
+			m.HasSecurityTradingEvent = true
+		}
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, true, false, 0, &d.s_InstrumentStateChangeSoldOutIndicator); err != nil {
-		return err
-	} else if present {
-		m.SoldOutIndicator = SoldOutIndicator(v)
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if null {
+			d.s_InstrumentStateChangeSoldOutIndicator.State = fastcore.Empty
+		} else {
+			d.s_InstrumentStateChangeSoldOutIndicator.State, d.s_InstrumentStateChangeSoldOutIndicator.Val = fastcore.Assigned, v
+			m.SoldOutIndicator = SoldOutIndicator(v)
+			m.HasSoldOutIndicator = true
+		}
+	} else if d.s_InstrumentStateChangeSoldOutIndicator.State == fastcore.Assigned {
+		m.SoldOutIndicator = SoldOutIndicator(d.s_InstrumentStateChangeSoldOutIndicator.Val)
 		m.HasSoldOutIndicator = true
+	} else if d.s_InstrumentStateChangeSoldOutIndicator.State == fastcore.Undefined {
+		v, present, err := fastcore.ResolveUintAbsent(true, false, 0, &d.s_InstrumentStateChangeSoldOutIndicator)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.SoldOutIndicator = SoldOutIndicator(v)
+			m.HasSoldOutIndicator = true
+		}
 	}
-	if v, present, err := fastcore.DecodeIntDelta(r, false, false, 0, &d.s_InstrumentStateChangeTransactTime); err != nil {
-		return err
-	} else if present {
-		m.TransactTime = fastcore.TimestampUTC(v, fastcore.UnitNanosecond)
-	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, true, 0); err != nil {
-		return err
-	} else if present {
-		m.TESSecurityStatus = SecurityStatus(v)
+	{
+		dv, ok := r.TryReadInt()
+		if !ok {
+			var err error
+			if dv, err = r.ReadInt(); err != nil {
+				return err
+			}
+		}
+		var base int64
+		if d.s_InstrumentStateChangeTransactTime.State == fastcore.Assigned {
+			base = d.s_InstrumentStateChangeTransactTime.Val
+		} else {
+			var err error
+			if base, err = fastcore.ResolveIntDeltaBase(&d.s_InstrumentStateChangeTransactTime, false, 0); err != nil {
+				return err
+			}
+		}
+		v := base + dv
+		d.s_InstrumentStateChangeTransactTime.State, d.s_InstrumentStateChangeTransactTime.Val = fastcore.Assigned, v
+		m.TransactTime = time.Unix(0, v).UTC()
+	}
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			m.TESSecurityStatus = SecurityStatus(v)
+			m.HasTESSecurityStatus = true
+		}
+	} else {
+		m.TESSecurityStatus = SecurityStatus(0)
 		m.HasTESSecurityStatus = true
 	}
+	pm <<= 1
 	return nil
 }
 
@@ -671,15 +1086,10 @@ func (d *InstrumentStateChangeDecoder) Reset() {
 	d.s_InstrumentStateChangeMsgSeqNum.Reset()
 	d.s_InstrumentStateChangeSenderCompID.Reset()
 	d.s_InstrumentStateChangeMarketSegmentID.Reset()
-	d.s_InstrumentStateChangeSecurityID.Reset()
-	d.s_InstrumentStateChangeSecurityStatus.Reset()
 	d.s_InstrumentStateChangeSecurityTradingStatus.Reset()
-	d.s_InstrumentStateChangeMarketCondition.Reset()
-	d.s_InstrumentStateChangeFastMarketIndicator.Reset()
 	d.s_InstrumentStateChangeSecurityTradingEvent.Reset()
 	d.s_InstrumentStateChangeSoldOutIndicator.Reset()
 	d.s_InstrumentStateChangeTransactTime.Reset()
-	d.s_InstrumentStateChangeTESSecurityStatus.Reset()
 }
 
 // isFASTMessage marks InstrumentStateChange as a Message.
@@ -762,78 +1172,108 @@ type DepthIncremental struct {
 // DepthIncrementalDecoder decodes DepthIncremental messages. Reuse it across messages; its
 // dictionary state persists as the field operators require.
 type DepthIncrementalDecoder struct {
-	s_DepthIncrementalMsgSeqNum                                          fastcore.UintSlot
-	s_DepthIncrementalSenderCompID                                       fastcore.UintSlot
-	s_DepthIncrementalMarketSegmentID                                    fastcore.UintSlot
-	s_DepthIncrementalMDIncGrpLen                                        fastcore.UintSlot
-	s_DepthIncrementalMDIncGrpElemMDOriginType                           fastcore.UintSlot
-	s_DepthIncrementalMDIncGrpElemMDUpdateAction                         fastcore.UintSlot
-	s_DepthIncrementalMDIncGrpElemMDEntryType                            fastcore.UintSlot
-	s_DepthIncrementalMDIncGrpElemSecurityID                             fastcore.IntSlot
-	s_DepthIncrementalMDIncGrpElemMDEntryPx                              fastcore.DecimalSlot
-	s_DepthIncrementalMDIncGrpElemMDEntrySize                            fastcore.DecimalSlot
-	s_DepthIncrementalMDIncGrpElemNumberOfOrders                         fastcore.UintSlot
-	s_DepthIncrementalMDIncGrpElemMDPriceLevel                           fastcore.UintSlot
-	s_DepthIncrementalMDIncGrpElemMDEntryTime                            fastcore.IntSlot
-	s_DepthIncrementalMDIncGrpElemPotentialSecurityTradingEvent          fastcore.UintSlot
-	s_DepthIncrementalMDIncGrpElemQuoteCondition                         fastcore.UintSlot
-	s_DepthIncrementalMDIncGrpElemTotalBuyQuantity                       fastcore.DecimalSlot
-	s_DepthIncrementalMDIncGrpElemTotalSellQuantity                      fastcore.DecimalSlot
-	s_DepthIncrementalMDIncGrpElemTradeEntryGrpTrdType                   fastcore.UintSlot
-	s_DepthIncrementalMDIncGrpElemTradeEntryGrpAlgorithmicTradeIndicator fastcore.UintSlot
-	s_DepthIncrementalMDIncGrpElemTradeEntryGrpTradeCondition            fastcore.UintSlot
-	s_DepthIncrementalMDIncGrpElemTradeEntryGrpMultiLegReportingType     fastcore.UintSlot
-	s_DepthIncrementalMDIncGrpElemTradeEntryGrpMultiLegPriceModel        fastcore.UintSlot
-	s_DepthIncrementalMDIncGrpElemTradeEntryGrpAggressorTime             fastcore.IntSlot
-	s_DepthIncrementalMDIncGrpElemTradeEntryGrpRequestTime               fastcore.IntSlot
-	s_DepthIncrementalMDIncGrpElemTradeEntryGrpAggressorSide             fastcore.UintSlot
-	s_DepthIncrementalMDIncGrpElemTradeEntryGrpNumberOfBuyOrders         fastcore.UintSlot
-	s_DepthIncrementalMDIncGrpElemTradeEntryGrpNumberOfSellOrders        fastcore.UintSlot
-	s_DepthIncrementalMDIncGrpElemTradeEntryGrpTotalNumOfTrades          fastcore.UintSlot
-	s_DepthIncrementalMDIncGrpElemTradeEntryGrpRestingCxlQty             fastcore.DecimalSlot
-	s_DepthIncrementalMDIncGrpElemTradeEntryGrpMDEntryID                 fastcore.UintSlot
-	s_DepthIncrementalMDIncGrpElemTradeEntryGrpTotalTradedValue          fastcore.DecimalSlot
-	s_DepthIncrementalMDIncGrpElemTradeEntryGrpAverageTradedPrice        fastcore.DecimalSlot
-	s_DepthIncrementalMDIncGrpElemTradeEntryGrpNonDisclosedTradeVolume   fastcore.DecimalSlot
+	s_DepthIncrementalMsgSeqNum                                   fastcore.UintSlot
+	s_DepthIncrementalSenderCompID                                fastcore.UintSlot
+	s_DepthIncrementalMarketSegmentID                             fastcore.UintSlot
+	s_DepthIncrementalMDIncGrpElemMDUpdateAction                  fastcore.UintSlot
+	s_DepthIncrementalMDIncGrpElemMDEntryType                     fastcore.UintSlot
+	s_DepthIncrementalMDIncGrpElemSecurityID                      fastcore.IntSlot
+	s_DepthIncrementalMDIncGrpElemMDEntryPx                       fastcore.DecimalSlot
+	s_DepthIncrementalMDIncGrpElemMDEntrySize                     fastcore.DecimalSlot
+	s_DepthIncrementalMDIncGrpElemNumberOfOrders                  fastcore.UintSlot
+	s_DepthIncrementalMDIncGrpElemMDEntryTime                     fastcore.IntSlot
+	s_DepthIncrementalMDIncGrpElemTotalBuyQuantity                fastcore.DecimalSlot
+	s_DepthIncrementalMDIncGrpElemTotalSellQuantity               fastcore.DecimalSlot
+	s_DepthIncrementalMDIncGrpElemTradeEntryGrpMDEntryID          fastcore.UintSlot
+	s_DepthIncrementalMDIncGrpElemTradeEntryGrpTotalTradedValue   fastcore.DecimalSlot
+	s_DepthIncrementalMDIncGrpElemTradeEntryGrpAverageTradedPrice fastcore.DecimalSlot
 }
 
 func (d *DepthIncrementalDecoder) decodeDepthIncremental(r *fastcore.Reader, pm uint64, m *DepthIncremental) error {
-	var pmBit bool
 	m.MsgType = "X"
 
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, false, false, 0, &d.s_DepthIncrementalMsgSeqNum); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_DepthIncrementalMsgSeqNum.State, d.s_DepthIncrementalMsgSeqNum.Val = fastcore.Assigned, v
 		m.MsgSeqNum = v
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_DepthIncrementalSenderCompID); err != nil {
-		return err
-	} else if present {
-		m.SenderCompID = v
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_DepthIncrementalMarketSegmentID); err != nil {
-		return err
-	} else if present {
-		m.MarketSegmentID = v
-	}
-	{
-		n, present, err := fastcore.DecodeUintNone(r, false)
+	} else if d.s_DepthIncrementalMsgSeqNum.State == fastcore.Assigned {
+		d.s_DepthIncrementalMsgSeqNum.Val = (d.s_DepthIncrementalMsgSeqNum.Val + 1) & 0xFFFFFFFF
+		m.MsgSeqNum = d.s_DepthIncrementalMsgSeqNum.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_DepthIncrementalMsgSeqNum)
 		if err != nil {
 			return err
 		}
 		if present {
-			// A length field comes off the wire unvalidated, and it is wide
-			// enough (uInt32/uInt64) to name a slice no machine can hold.
-			// Every element costs at least one byte to encode, so a length
-			// past the end of the frame is provably corrupt — reject it
-			// before allocating, or a single damaged datagram takes the
-			// process down with an unrecoverable out-of-memory.
+			m.MsgSeqNum = v
+		}
+	}
+	pm <<= 1
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_DepthIncrementalSenderCompID.State, d.s_DepthIncrementalSenderCompID.Val = fastcore.Assigned, v
+		m.SenderCompID = v
+	} else if d.s_DepthIncrementalSenderCompID.State == fastcore.Assigned {
+		m.SenderCompID = d.s_DepthIncrementalSenderCompID.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_DepthIncrementalSenderCompID)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.SenderCompID = v
+		}
+	}
+	pm <<= 1
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_DepthIncrementalMarketSegmentID.State, d.s_DepthIncrementalMarketSegmentID.Val = fastcore.Assigned, v
+		m.MarketSegmentID = v
+	} else if d.s_DepthIncrementalMarketSegmentID.State == fastcore.Assigned {
+		m.MarketSegmentID = d.s_DepthIncrementalMarketSegmentID.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_DepthIncrementalMarketSegmentID)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.MarketSegmentID = v
+		}
+	}
+	pm <<= 1
+	{
+		var n uint64
+		var present bool
+		{
+			v, ok := r.TryReadUint()
+			if !ok {
+				var err error
+				if v, err = r.ReadUint(); err != nil {
+					return err
+				}
+			}
+			n = v
+			present = true
+		}
+		if present {
 			if n > uint64(r.Remaining()) {
 				return fmt.Errorf("fast: sequence MDIncGrp length %d exceeds %d remaining bytes", n, r.Remaining())
 			}
@@ -861,7 +1301,6 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElem(r *fastcore
 			return err
 		}
 	}
-	var pmBit bool
 	m.HasMDEntryPx = false
 	m.HasMDEntrySize = false
 	m.HasNumberOfOrders = false
@@ -872,100 +1311,318 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElem(r *fastcore
 	m.HasTotalBuyQuantity = false
 	m.HasTotalSellQuantity = false
 	m.HasTradeEntryGrp = false
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 0); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
 		m.MDOriginType = MDOriginType(v)
+	} else {
+		m.MDOriginType = MDOriginType(0)
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_DepthIncrementalMDIncGrpElemMDUpdateAction); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_DepthIncrementalMDIncGrpElemMDUpdateAction.State, d.s_DepthIncrementalMDIncGrpElemMDUpdateAction.Val = fastcore.Assigned, v
 		m.MDUpdateAction = MDUpdateAction(v)
+	} else if d.s_DepthIncrementalMDIncGrpElemMDUpdateAction.State == fastcore.Assigned {
+		m.MDUpdateAction = MDUpdateAction(d.s_DepthIncrementalMDIncGrpElemMDUpdateAction.Val)
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_DepthIncrementalMDIncGrpElemMDUpdateAction)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.MDUpdateAction = MDUpdateAction(v)
+		}
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_DepthIncrementalMDIncGrpElemMDEntryType); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_DepthIncrementalMDIncGrpElemMDEntryType.State, d.s_DepthIncrementalMDIncGrpElemMDEntryType.Val = fastcore.Assigned, v
 		m.MDEntryType = MDEntryType(v)
+	} else if d.s_DepthIncrementalMDIncGrpElemMDEntryType.State == fastcore.Assigned {
+		m.MDEntryType = MDEntryType(d.s_DepthIncrementalMDIncGrpElemMDEntryType.Val)
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_DepthIncrementalMDIncGrpElemMDEntryType)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.MDEntryType = MDEntryType(v)
+		}
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeIntCopyBit(r, pmBit, false, false, 0, &d.s_DepthIncrementalMDIncGrpElemSecurityID); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadInt()
+		if !ok {
+			var err error
+			if v, err = r.ReadInt(); err != nil {
+				return err
+			}
+		}
+		d.s_DepthIncrementalMDIncGrpElemSecurityID.State, d.s_DepthIncrementalMDIncGrpElemSecurityID.Val = fastcore.Assigned, v
 		m.SecurityID = v
+	} else if d.s_DepthIncrementalMDIncGrpElemSecurityID.State == fastcore.Assigned {
+		m.SecurityID = d.s_DepthIncrementalMDIncGrpElemSecurityID.Val
+	} else {
+		v, present, err := fastcore.ResolveIntAbsent(false, false, 0, &d.s_DepthIncrementalMDIncGrpElemSecurityID)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.SecurityID = v
+		}
 	}
+	pm <<= 1
 	m.SecurityIDSource = "M"
 
-	if mant, exp, present, err := fastcore.DecodeDecimalDelta(r, true, false, 0, 0, &d.s_DepthIncrementalMDIncGrpElemMDEntryPx); err != nil {
-		return err
-	} else if present {
-		m.MDEntryPx = fastcore.Decimal{Mant: mant, Exp: exp}
-		m.HasMDEntryPx = true
+	if !r.TryReadNull() {
+		dExp, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if dExp, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			dMant, ok := r.TryReadInt()
+			if !ok {
+				var err error
+				if dMant, err = r.ReadInt(); err != nil {
+					return err
+				}
+			}
+			var baseMant int64
+			var baseExp int32
+			if d.s_DepthIncrementalMDIncGrpElemMDEntryPx.State == fastcore.Assigned {
+				baseMant, baseExp = d.s_DepthIncrementalMDIncGrpElemMDEntryPx.Mant, d.s_DepthIncrementalMDIncGrpElemMDEntryPx.Exp
+			} else {
+				var err error
+				if baseMant, baseExp, err = fastcore.ResolveDecimalDeltaBase(&d.s_DepthIncrementalMDIncGrpElemMDEntryPx, false, 0, 0); err != nil {
+					return err
+				}
+			}
+			mant := baseMant + dMant
+			exp := baseExp + int32(dExp)
+			d.s_DepthIncrementalMDIncGrpElemMDEntryPx.State, d.s_DepthIncrementalMDIncGrpElemMDEntryPx.Mant, d.s_DepthIncrementalMDIncGrpElemMDEntryPx.Exp = fastcore.Assigned, mant, exp
+			m.MDEntryPx = fastcore.Decimal{Mant: mant, Exp: exp}
+			m.HasMDEntryPx = true
+		}
 	}
-	if mant, exp, present, err := fastcore.DecodeDecimalDelta(r, true, false, 0, 0, &d.s_DepthIncrementalMDIncGrpElemMDEntrySize); err != nil {
-		return err
-	} else if present {
-		m.MDEntrySize = fastcore.Decimal{Mant: mant, Exp: exp}
-		m.HasMDEntrySize = true
+	if !r.TryReadNull() {
+		dExp, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if dExp, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			dMant, ok := r.TryReadInt()
+			if !ok {
+				var err error
+				if dMant, err = r.ReadInt(); err != nil {
+					return err
+				}
+			}
+			var baseMant int64
+			var baseExp int32
+			if d.s_DepthIncrementalMDIncGrpElemMDEntrySize.State == fastcore.Assigned {
+				baseMant, baseExp = d.s_DepthIncrementalMDIncGrpElemMDEntrySize.Mant, d.s_DepthIncrementalMDIncGrpElemMDEntrySize.Exp
+			} else {
+				var err error
+				if baseMant, baseExp, err = fastcore.ResolveDecimalDeltaBase(&d.s_DepthIncrementalMDIncGrpElemMDEntrySize, false, 0, 0); err != nil {
+					return err
+				}
+			}
+			mant := baseMant + dMant
+			exp := baseExp + int32(dExp)
+			d.s_DepthIncrementalMDIncGrpElemMDEntrySize.State, d.s_DepthIncrementalMDIncGrpElemMDEntrySize.Mant, d.s_DepthIncrementalMDIncGrpElemMDEntrySize.Exp = fastcore.Assigned, mant, exp
+			m.MDEntrySize = fastcore.Decimal{Mant: mant, Exp: exp}
+			m.HasMDEntrySize = true
+		}
 	}
-	if v, present, err := fastcore.DecodeUintDelta(r, true, false, 0, &d.s_DepthIncrementalMDIncGrpElemNumberOfOrders); err != nil {
-		return err
-	} else if present {
-		m.NumberOfOrders = v
-		m.HasNumberOfOrders = true
+	if !r.TryReadNull() {
+		dv, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if dv, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			var base uint64
+			if d.s_DepthIncrementalMDIncGrpElemNumberOfOrders.State == fastcore.Assigned {
+				base = d.s_DepthIncrementalMDIncGrpElemNumberOfOrders.Val
+			} else {
+				var err error
+				if base, err = fastcore.ResolveUintDeltaBase(&d.s_DepthIncrementalMDIncGrpElemNumberOfOrders, false, 0); err != nil {
+					return err
+				}
+			}
+			v := uint64(int64(base) + dv)
+			d.s_DepthIncrementalMDIncGrpElemNumberOfOrders.State, d.s_DepthIncrementalMDIncGrpElemNumberOfOrders.Val = fastcore.Assigned, v
+			m.NumberOfOrders = v
+			m.HasNumberOfOrders = true
+		}
 	}
-	if v, present, err := fastcore.DecodeUintNone(r, true); err != nil {
-		return err
-	} else if present {
-		m.MDPriceLevel = v
-		m.HasMDPriceLevel = true
+	{
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			m.MDPriceLevel = v
+			m.HasMDPriceLevel = true
+		}
 	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeIntCopyBit(r, pmBit, true, false, 0, &d.s_DepthIncrementalMDIncGrpElemMDEntryTime); err != nil {
-		return err
-	} else if present {
-		m.MDEntryTime = fastcore.TimestampUTC(v, fastcore.UnitNanosecond)
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if null {
+			d.s_DepthIncrementalMDIncGrpElemMDEntryTime.State = fastcore.Empty
+		} else {
+			d.s_DepthIncrementalMDIncGrpElemMDEntryTime.State, d.s_DepthIncrementalMDIncGrpElemMDEntryTime.Val = fastcore.Assigned, v
+			m.MDEntryTime = time.Unix(0, v).UTC()
+			m.HasMDEntryTime = true
+		}
+	} else if d.s_DepthIncrementalMDIncGrpElemMDEntryTime.State == fastcore.Assigned {
+		m.MDEntryTime = time.Unix(0, d.s_DepthIncrementalMDIncGrpElemMDEntryTime.Val).UTC()
 		m.HasMDEntryTime = true
+	} else if d.s_DepthIncrementalMDIncGrpElemMDEntryTime.State == fastcore.Undefined {
+		v, present, err := fastcore.ResolveIntAbsent(true, false, 0, &d.s_DepthIncrementalMDIncGrpElemMDEntryTime)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.MDEntryTime = time.Unix(0, v).UTC()
+			m.HasMDEntryTime = true
+		}
 	}
-	if v, present, err := fastcore.DecodeUintNone(r, true); err != nil {
-		return err
-	} else if present {
-		m.PotentialSecurityTradingEvent = SecurityTradingEvent(v)
-		m.HasPotentialSecurityTradingEvent = true
-	}
-	if v, present, err := fastcore.DecodeUintNone(r, true); err != nil {
-		return err
-	} else if present {
-		m.QuoteCondition = QuoteCondition(v)
-		m.HasQuoteCondition = true
-	}
-	if mant, exp, present, err := fastcore.DecodeDecimalDelta(r, true, false, 0, 0, &d.s_DepthIncrementalMDIncGrpElemTotalBuyQuantity); err != nil {
-		return err
-	} else if present {
-		m.TotalBuyQuantity = fastcore.Decimal{Mant: mant, Exp: exp}
-		m.HasTotalBuyQuantity = true
-	}
-	if mant, exp, present, err := fastcore.DecodeDecimalDelta(r, true, false, 0, 0, &d.s_DepthIncrementalMDIncGrpElemTotalSellQuantity); err != nil {
-		return err
-	} else if present {
-		m.TotalSellQuantity = fastcore.Decimal{Mant: mant, Exp: exp}
-		m.HasTotalSellQuantity = true
-	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if pmBit {
+	{
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			m.PotentialSecurityTradingEvent = SecurityTradingEvent(v)
+			m.HasPotentialSecurityTradingEvent = true
+		}
+	}
+	{
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			m.QuoteCondition = QuoteCondition(v)
+			m.HasQuoteCondition = true
+		}
+	}
+	if !r.TryReadNull() {
+		dExp, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if dExp, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			dMant, ok := r.TryReadInt()
+			if !ok {
+				var err error
+				if dMant, err = r.ReadInt(); err != nil {
+					return err
+				}
+			}
+			var baseMant int64
+			var baseExp int32
+			if d.s_DepthIncrementalMDIncGrpElemTotalBuyQuantity.State == fastcore.Assigned {
+				baseMant, baseExp = d.s_DepthIncrementalMDIncGrpElemTotalBuyQuantity.Mant, d.s_DepthIncrementalMDIncGrpElemTotalBuyQuantity.Exp
+			} else {
+				var err error
+				if baseMant, baseExp, err = fastcore.ResolveDecimalDeltaBase(&d.s_DepthIncrementalMDIncGrpElemTotalBuyQuantity, false, 0, 0); err != nil {
+					return err
+				}
+			}
+			mant := baseMant + dMant
+			exp := baseExp + int32(dExp)
+			d.s_DepthIncrementalMDIncGrpElemTotalBuyQuantity.State, d.s_DepthIncrementalMDIncGrpElemTotalBuyQuantity.Mant, d.s_DepthIncrementalMDIncGrpElemTotalBuyQuantity.Exp = fastcore.Assigned, mant, exp
+			m.TotalBuyQuantity = fastcore.Decimal{Mant: mant, Exp: exp}
+			m.HasTotalBuyQuantity = true
+		}
+	}
+	if !r.TryReadNull() {
+		dExp, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if dExp, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			dMant, ok := r.TryReadInt()
+			if !ok {
+				var err error
+				if dMant, err = r.ReadInt(); err != nil {
+					return err
+				}
+			}
+			var baseMant int64
+			var baseExp int32
+			if d.s_DepthIncrementalMDIncGrpElemTotalSellQuantity.State == fastcore.Assigned {
+				baseMant, baseExp = d.s_DepthIncrementalMDIncGrpElemTotalSellQuantity.Mant, d.s_DepthIncrementalMDIncGrpElemTotalSellQuantity.Exp
+			} else {
+				var err error
+				if baseMant, baseExp, err = fastcore.ResolveDecimalDeltaBase(&d.s_DepthIncrementalMDIncGrpElemTotalSellQuantity, false, 0, 0); err != nil {
+					return err
+				}
+			}
+			mant := baseMant + dMant
+			exp := baseExp + int32(dExp)
+			d.s_DepthIncrementalMDIncGrpElemTotalSellQuantity.State, d.s_DepthIncrementalMDIncGrpElemTotalSellQuantity.Mant, d.s_DepthIncrementalMDIncGrpElemTotalSellQuantity.Exp = fastcore.Assigned, mant, exp
+			m.TotalSellQuantity = fastcore.Decimal{Mant: mant, Exp: exp}
+			m.HasTotalSellQuantity = true
+		}
+	}
+	if pm >= 1<<63 {
 		m.HasTradeEntryGrp = true
 		if err := d.decodeDepthIncrementalMDIncGrpElemTradeEntryGrp(r, &m.TradeEntryGrp); err != nil {
 			return err
 		}
 	}
+	pm <<= 1
 
 	return nil
 }
@@ -977,7 +1634,6 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElemTradeEntryGr
 			return err
 		}
 	}
-	var pmBit bool
 	m.HasTrdType = false
 	m.HasAlgorithmicTradeIndicator = false
 	m.HasTradeCondition = false
@@ -994,109 +1650,294 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElemTradeEntryGr
 	m.HasTotalTradedValue = false
 	m.HasAverageTradedPrice = false
 	m.HasNonDisclosedTradeVolume = false
-	if v, present, err := fastcore.DecodeUintNone(r, true); err != nil {
-		return err
-	} else if present {
-		m.TrdType = TrdType(v)
-		m.HasTrdType = true
+	{
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			m.TrdType = TrdType(v)
+			m.HasTrdType = true
+		}
 	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, true, 0); err != nil {
-		return err
-	} else if present {
-		m.AlgorithmicTradeIndicator = AlgorithmicTradeIndicator(v)
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			m.AlgorithmicTradeIndicator = AlgorithmicTradeIndicator(v)
+			m.HasAlgorithmicTradeIndicator = true
+		}
+	} else {
+		m.AlgorithmicTradeIndicator = AlgorithmicTradeIndicator(0)
 		m.HasAlgorithmicTradeIndicator = true
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, true, 1); err != nil {
-		return err
-	} else if present {
-		m.TradeCondition = TradeConditionSet(v)
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			m.TradeCondition = TradeConditionSet(v)
+			m.HasTradeCondition = true
+		}
+	} else {
+		m.TradeCondition = TradeConditionSet(1)
 		m.HasTradeCondition = true
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, true, 1); err != nil {
-		return err
-	} else if present {
-		m.MultiLegReportingType = MultiLegReportingType(v)
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			m.MultiLegReportingType = MultiLegReportingType(v)
+			m.HasMultiLegReportingType = true
+		}
+	} else {
+		m.MultiLegReportingType = MultiLegReportingType(1)
 		m.HasMultiLegReportingType = true
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, true, 0); err != nil {
-		return err
-	} else if present {
-		m.MultiLegPriceModel = MultiLegPriceModel(v)
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			m.MultiLegPriceModel = MultiLegPriceModel(v)
+			m.HasMultiLegPriceModel = true
+		}
+	} else {
+		m.MultiLegPriceModel = MultiLegPriceModel(0)
 		m.HasMultiLegPriceModel = true
 	}
-	if v, present, err := fastcore.DecodeIntNone(r, true); err != nil {
-		return err
-	} else if present {
-		m.AggressorTime = fastcore.TimestampUTC(v, fastcore.UnitNanosecond)
-		m.HasAggressorTime = true
+	pm <<= 1
+	{
+		v, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			m.AggressorTime = time.Unix(0, v).UTC()
+			m.HasAggressorTime = true
+		}
 	}
-	if v, present, err := fastcore.DecodeIntNone(r, true); err != nil {
-		return err
-	} else if present {
-		m.RequestTime = fastcore.TimestampUTC(v, fastcore.UnitNanosecond)
-		m.HasRequestTime = true
+	{
+		v, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			m.RequestTime = time.Unix(0, v).UTC()
+			m.HasRequestTime = true
+		}
 	}
-	if v, present, err := fastcore.DecodeUintNone(r, true); err != nil {
-		return err
-	} else if present {
-		m.AggressorSide = Side(v)
-		m.HasAggressorSide = true
+	{
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			m.AggressorSide = Side(v)
+			m.HasAggressorSide = true
+		}
 	}
-	if v, present, err := fastcore.DecodeUintNone(r, true); err != nil {
-		return err
-	} else if present {
-		m.NumberOfBuyOrders = v
-		m.HasNumberOfBuyOrders = true
+	{
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			m.NumberOfBuyOrders = v
+			m.HasNumberOfBuyOrders = true
+		}
 	}
-	if v, present, err := fastcore.DecodeUintNone(r, true); err != nil {
-		return err
-	} else if present {
-		m.NumberOfSellOrders = v
-		m.HasNumberOfSellOrders = true
+	{
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			m.NumberOfSellOrders = v
+			m.HasNumberOfSellOrders = true
+		}
 	}
-	if v, present, err := fastcore.DecodeUintNone(r, true); err != nil {
-		return err
-	} else if present {
-		m.TotalNumOfTrades = v
-		m.HasTotalNumOfTrades = true
+	{
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			m.TotalNumOfTrades = v
+			m.HasTotalNumOfTrades = true
+		}
 	}
-	if v, present, err := fastcore.DecodeDecimalBit(r, false, fastcore.OpNone, true, false, fastcore.Decimal{Mant: 0, Exp: 0}, &d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpRestingCxlQty); err != nil {
-		return err
-	} else if present {
-		m.RestingCxlQty = v
-		m.HasRestingCxlQty = true
+	if !r.TryReadNull() {
+		exp, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if exp, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			mant, ok := r.TryReadInt()
+			if !ok {
+				var err error
+				if mant, err = r.ReadInt(); err != nil {
+					return err
+				}
+			}
+			m.RestingCxlQty = fastcore.Decimal{Mant: mant, Exp: int32(exp)}
+			m.HasRestingCxlQty = true
+		}
 	}
-	if v, present, err := fastcore.DecodeUintDelta(r, true, false, 0, &d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpMDEntryID); err != nil {
-		return err
-	} else if present {
-		m.MDEntryID = v
-		m.HasMDEntryID = true
+	if !r.TryReadNull() {
+		dv, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if dv, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			var base uint64
+			if d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpMDEntryID.State == fastcore.Assigned {
+				base = d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpMDEntryID.Val
+			} else {
+				var err error
+				if base, err = fastcore.ResolveUintDeltaBase(&d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpMDEntryID, false, 0); err != nil {
+					return err
+				}
+			}
+			v := uint64(int64(base) + dv)
+			d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpMDEntryID.State, d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpMDEntryID.Val = fastcore.Assigned, v
+			m.MDEntryID = v
+			m.HasMDEntryID = true
+		}
 	}
-	if mant, exp, present, err := fastcore.DecodeDecimalDelta(r, true, false, 0, 0, &d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpTotalTradedValue); err != nil {
-		return err
-	} else if present {
-		m.TotalTradedValue = fastcore.Decimal{Mant: mant, Exp: exp}
-		m.HasTotalTradedValue = true
+	if !r.TryReadNull() {
+		dExp, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if dExp, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			dMant, ok := r.TryReadInt()
+			if !ok {
+				var err error
+				if dMant, err = r.ReadInt(); err != nil {
+					return err
+				}
+			}
+			var baseMant int64
+			var baseExp int32
+			if d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpTotalTradedValue.State == fastcore.Assigned {
+				baseMant, baseExp = d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpTotalTradedValue.Mant, d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpTotalTradedValue.Exp
+			} else {
+				var err error
+				if baseMant, baseExp, err = fastcore.ResolveDecimalDeltaBase(&d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpTotalTradedValue, false, 0, 0); err != nil {
+					return err
+				}
+			}
+			mant := baseMant + dMant
+			exp := baseExp + int32(dExp)
+			d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpTotalTradedValue.State, d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpTotalTradedValue.Mant, d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpTotalTradedValue.Exp = fastcore.Assigned, mant, exp
+			m.TotalTradedValue = fastcore.Decimal{Mant: mant, Exp: exp}
+			m.HasTotalTradedValue = true
+		}
 	}
-	if mant, exp, present, err := fastcore.DecodeDecimalDelta(r, true, false, 0, 0, &d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpAverageTradedPrice); err != nil {
-		return err
-	} else if present {
-		m.AverageTradedPrice = fastcore.Decimal{Mant: mant, Exp: exp}
-		m.HasAverageTradedPrice = true
+	if !r.TryReadNull() {
+		dExp, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if dExp, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			dMant, ok := r.TryReadInt()
+			if !ok {
+				var err error
+				if dMant, err = r.ReadInt(); err != nil {
+					return err
+				}
+			}
+			var baseMant int64
+			var baseExp int32
+			if d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpAverageTradedPrice.State == fastcore.Assigned {
+				baseMant, baseExp = d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpAverageTradedPrice.Mant, d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpAverageTradedPrice.Exp
+			} else {
+				var err error
+				if baseMant, baseExp, err = fastcore.ResolveDecimalDeltaBase(&d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpAverageTradedPrice, false, 0, 0); err != nil {
+					return err
+				}
+			}
+			mant := baseMant + dMant
+			exp := baseExp + int32(dExp)
+			d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpAverageTradedPrice.State, d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpAverageTradedPrice.Mant, d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpAverageTradedPrice.Exp = fastcore.Assigned, mant, exp
+			m.AverageTradedPrice = fastcore.Decimal{Mant: mant, Exp: exp}
+			m.HasAverageTradedPrice = true
+		}
 	}
-	if v, present, err := fastcore.DecodeDecimalBit(r, false, fastcore.OpNone, true, false, fastcore.Decimal{Mant: 0, Exp: 0}, &d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpNonDisclosedTradeVolume); err != nil {
-		return err
-	} else if present {
-		m.NonDisclosedTradeVolume = v
-		m.HasNonDisclosedTradeVolume = true
+	if !r.TryReadNull() {
+		exp, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if exp, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			mant, ok := r.TryReadInt()
+			if !ok {
+				var err error
+				if mant, err = r.ReadInt(); err != nil {
+					return err
+				}
+			}
+			m.NonDisclosedTradeVolume = fastcore.Decimal{Mant: mant, Exp: int32(exp)}
+			m.HasNonDisclosedTradeVolume = true
+		}
 	}
 	return nil
 }
@@ -1122,36 +1963,18 @@ func (d *DepthIncrementalDecoder) Reset() {
 	d.s_DepthIncrementalMsgSeqNum.Reset()
 	d.s_DepthIncrementalSenderCompID.Reset()
 	d.s_DepthIncrementalMarketSegmentID.Reset()
-	d.s_DepthIncrementalMDIncGrpLen.Reset()
-	d.s_DepthIncrementalMDIncGrpElemMDOriginType.Reset()
 	d.s_DepthIncrementalMDIncGrpElemMDUpdateAction.Reset()
 	d.s_DepthIncrementalMDIncGrpElemMDEntryType.Reset()
 	d.s_DepthIncrementalMDIncGrpElemSecurityID.Reset()
 	d.s_DepthIncrementalMDIncGrpElemMDEntryPx.Reset()
 	d.s_DepthIncrementalMDIncGrpElemMDEntrySize.Reset()
 	d.s_DepthIncrementalMDIncGrpElemNumberOfOrders.Reset()
-	d.s_DepthIncrementalMDIncGrpElemMDPriceLevel.Reset()
 	d.s_DepthIncrementalMDIncGrpElemMDEntryTime.Reset()
-	d.s_DepthIncrementalMDIncGrpElemPotentialSecurityTradingEvent.Reset()
-	d.s_DepthIncrementalMDIncGrpElemQuoteCondition.Reset()
 	d.s_DepthIncrementalMDIncGrpElemTotalBuyQuantity.Reset()
 	d.s_DepthIncrementalMDIncGrpElemTotalSellQuantity.Reset()
-	d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpTrdType.Reset()
-	d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpAlgorithmicTradeIndicator.Reset()
-	d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpTradeCondition.Reset()
-	d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpMultiLegReportingType.Reset()
-	d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpMultiLegPriceModel.Reset()
-	d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpAggressorTime.Reset()
-	d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpRequestTime.Reset()
-	d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpAggressorSide.Reset()
-	d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpNumberOfBuyOrders.Reset()
-	d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpNumberOfSellOrders.Reset()
-	d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpTotalNumOfTrades.Reset()
-	d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpRestingCxlQty.Reset()
 	d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpMDEntryID.Reset()
 	d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpTotalTradedValue.Reset()
 	d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpAverageTradedPrice.Reset()
-	d.s_DepthIncrementalMDIncGrpElemTradeEntryGrpNonDisclosedTradeVolume.Reset()
 }
 
 // isFASTMessage marks DepthIncremental as a Message.
@@ -1198,94 +2021,149 @@ type ComplexInstrumentUpdate struct {
 // ComplexInstrumentUpdateDecoder decodes ComplexInstrumentUpdate messages. Reuse it across messages; its
 // dictionary state persists as the field operators require.
 type ComplexInstrumentUpdateDecoder struct {
-	s_ComplexInstrumentUpdateMsgSeqNum                                  fastcore.UintSlot
-	s_ComplexInstrumentUpdateSenderCompID                               fastcore.UintSlot
-	s_ComplexInstrumentUpdateSecurityID                                 fastcore.IntSlot
-	s_ComplexInstrumentUpdateSecurityDesc                               fastcore.BytesSlot
-	s_ComplexInstrumentUpdateSecuritySubType                            fastcore.UintSlot
-	s_ComplexInstrumentUpdateProductComplex                             fastcore.UintSlot
-	s_ComplexInstrumentUpdateLegRatioMultiplier                         fastcore.UintSlot
-	s_ComplexInstrumentUpdateInstrmtLegGrpLen                           fastcore.UintSlot
-	s_ComplexInstrumentUpdateTransactTime                               fastcore.IntSlot
-	s_ComplexInstrumentUpdateInstrmtLegGrpElemLegSymbol                 fastcore.UintSlot
-	s_ComplexInstrumentUpdateInstrmtLegGrpElemLegSecurityID             fastcore.IntSlot
-	s_ComplexInstrumentUpdateInstrmtLegGrpElemLegSecurityType           fastcore.UintSlot
-	s_ComplexInstrumentUpdateInstrmtLegGrpElemLegRatioQty               fastcore.UintSlot
-	s_ComplexInstrumentUpdateInstrmtLegGrpElemLegSide                   fastcore.UintSlot
-	s_ComplexInstrumentUpdateInstrmtLegGrpElemLegPrice                  fastcore.DecimalSlot
-	s_ComplexInstrumentUpdateMarketSegmentGrpElemMarketSegmentID        fastcore.UintSlot
-	s_ComplexInstrumentUpdateMarketSegmentGrpElemImpliedMarketIndicator fastcore.UintSlot
+	s_ComplexInstrumentUpdateMsgSeqNum                           fastcore.UintSlot
+	s_ComplexInstrumentUpdateSenderCompID                        fastcore.UintSlot
+	s_ComplexInstrumentUpdateProductComplex                      fastcore.UintSlot
+	s_ComplexInstrumentUpdateInstrmtLegGrpElemLegSymbol          fastcore.UintSlot
+	s_ComplexInstrumentUpdateInstrmtLegGrpElemLegSide            fastcore.UintSlot
+	s_ComplexInstrumentUpdateMarketSegmentGrpElemMarketSegmentID fastcore.UintSlot
 }
 
 func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdate(r *fastcore.Reader, pm uint64, m *ComplexInstrumentUpdate) error {
-	var pmBit bool
 	m.HasSecuritySubType = false
 	m.HasLegRatioMultiplier = false
 	m.MsgType = "BP"
 
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, false, false, 0, &d.s_ComplexInstrumentUpdateMsgSeqNum); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_ComplexInstrumentUpdateMsgSeqNum.State, d.s_ComplexInstrumentUpdateMsgSeqNum.Val = fastcore.Assigned, v
 		m.MsgSeqNum = v
+	} else if d.s_ComplexInstrumentUpdateMsgSeqNum.State == fastcore.Assigned {
+		d.s_ComplexInstrumentUpdateMsgSeqNum.Val = (d.s_ComplexInstrumentUpdateMsgSeqNum.Val + 1) & 0xFFFFFFFF
+		m.MsgSeqNum = d.s_ComplexInstrumentUpdateMsgSeqNum.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_ComplexInstrumentUpdateMsgSeqNum)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.MsgSeqNum = v
+		}
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_ComplexInstrumentUpdateSenderCompID); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_ComplexInstrumentUpdateSenderCompID.State, d.s_ComplexInstrumentUpdateSenderCompID.Val = fastcore.Assigned, v
 		m.SenderCompID = v
+	} else if d.s_ComplexInstrumentUpdateSenderCompID.State == fastcore.Assigned {
+		m.SenderCompID = d.s_ComplexInstrumentUpdateSenderCompID.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_ComplexInstrumentUpdateSenderCompID)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.SenderCompID = v
+		}
 	}
+	pm <<= 1
 	m.SecurityUpdateAction = "A"
 
-	if v, present, err := fastcore.DecodeIntNone(r, false); err != nil {
-		return err
-	} else if present {
+	{
+		v, ok := r.TryReadInt()
+		if !ok {
+			var err error
+			if v, err = r.ReadInt(); err != nil {
+				return err
+			}
+		}
 		m.SecurityID = v
 	}
 	m.SecurityIDSource = "M"
 
-	if v, present, err := fastcore.DecodeBytesBit(r, false, fastcore.OpNone, fastcore.ASCIIKind, false, false, nil, &d.s_ComplexInstrumentUpdateSecurityDesc); err != nil {
+	if v, present, err := fastcore.DecodeBytesBit(r, false, fastcore.OpNone, fastcore.ASCIIKind, false, false, nil, nil); err != nil {
 		return err
 	} else if present {
 		m.SecurityDesc = string(v)
 	}
 	m.SecurityType = SecurityType(2)
 
-	if v, present, err := fastcore.DecodeUintNone(r, true); err != nil {
-		return err
-	} else if present {
-		m.SecuritySubType = v
-		m.HasSecuritySubType = true
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_ComplexInstrumentUpdateProductComplex); err != nil {
-		return err
-	} else if present {
-		m.ProductComplex = ProductComplex(v)
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
-		return err
-	} else if present {
-		m.LegRatioMultiplier = v
-		m.HasLegRatioMultiplier = true
-	}
 	{
-		n, present, err := fastcore.DecodeUintNone(r, false)
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			m.SecuritySubType = v
+			m.HasSecuritySubType = true
+		}
+	}
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_ComplexInstrumentUpdateProductComplex.State, d.s_ComplexInstrumentUpdateProductComplex.Val = fastcore.Assigned, v
+		m.ProductComplex = ProductComplex(v)
+	} else if d.s_ComplexInstrumentUpdateProductComplex.State == fastcore.Assigned {
+		m.ProductComplex = ProductComplex(d.s_ComplexInstrumentUpdateProductComplex.Val)
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_ComplexInstrumentUpdateProductComplex)
 		if err != nil {
 			return err
 		}
 		if present {
-			// A length field comes off the wire unvalidated, and it is wide
-			// enough (uInt32/uInt64) to name a slice no machine can hold.
-			// Every element costs at least one byte to encode, so a length
-			// past the end of the frame is provably corrupt — reject it
-			// before allocating, or a single damaged datagram takes the
-			// process down with an unrecoverable out-of-memory.
+			m.ProductComplex = ProductComplex(v)
+		}
+	}
+	pm <<= 1
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			m.LegRatioMultiplier = v
+			m.HasLegRatioMultiplier = true
+		}
+	}
+	pm <<= 1
+	{
+		var n uint64
+		var present bool
+		{
+			v, ok := r.TryReadUint()
+			if !ok {
+				var err error
+				if v, err = r.ReadUint(); err != nil {
+					return err
+				}
+			}
+			n = v
+			present = true
+		}
+		if present {
 			if n > uint64(r.Remaining()) {
 				return fmt.Errorf("fast: sequence InstrmtLegGrp length %d exceeds %d remaining bytes", n, r.Remaining())
 			}
@@ -1321,10 +2199,15 @@ func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdate(r *fastco
 			m.MarketSegmentGrp = m.MarketSegmentGrp[:0]
 		}
 	}
-	if v, present, err := fastcore.DecodeIntNone(r, false); err != nil {
-		return err
-	} else if present {
-		m.TransactTime = fastcore.TimestampUTC(v, fastcore.UnitNanosecond)
+	{
+		v, ok := r.TryReadInt()
+		if !ok {
+			var err error
+			if v, err = r.ReadInt(); err != nil {
+				return err
+			}
+		}
+		m.TransactTime = time.Unix(0, v).UTC()
 	}
 	return nil
 }
@@ -1336,46 +2219,105 @@ func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdateInstrmtLeg
 			return err
 		}
 	}
-	var pmBit bool
 	m.HasLegPrice = false
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_ComplexInstrumentUpdateInstrmtLegGrpElemLegSymbol); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_ComplexInstrumentUpdateInstrmtLegGrpElemLegSymbol.State, d.s_ComplexInstrumentUpdateInstrmtLegGrpElemLegSymbol.Val = fastcore.Assigned, v
 		m.LegSymbol = v
+	} else if d.s_ComplexInstrumentUpdateInstrmtLegGrpElemLegSymbol.State == fastcore.Assigned {
+		m.LegSymbol = d.s_ComplexInstrumentUpdateInstrmtLegGrpElemLegSymbol.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_ComplexInstrumentUpdateInstrmtLegGrpElemLegSymbol)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.LegSymbol = v
+		}
 	}
-	if v, present, err := fastcore.DecodeIntNone(r, false); err != nil {
-		return err
-	} else if present {
+	pm <<= 1
+	{
+		v, ok := r.TryReadInt()
+		if !ok {
+			var err error
+			if v, err = r.ReadInt(); err != nil {
+				return err
+			}
+		}
 		m.LegSecurityID = v
 	}
 	m.LegSecurityIDSource = "M"
 
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 0); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
 		m.LegSecurityType = LegSecurityType(v)
+	} else {
+		m.LegSecurityType = LegSecurityType(0)
 	}
-	if v, present, err := fastcore.DecodeUintNone(r, false); err != nil {
-		return err
-	} else if present {
+	pm <<= 1
+	{
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
 		m.LegRatioQty = v
 	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_ComplexInstrumentUpdateInstrmtLegGrpElemLegSide); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_ComplexInstrumentUpdateInstrmtLegGrpElemLegSide.State, d.s_ComplexInstrumentUpdateInstrmtLegGrpElemLegSide.Val = fastcore.Assigned, v
 		m.LegSide = Side(v)
+	} else if d.s_ComplexInstrumentUpdateInstrmtLegGrpElemLegSide.State == fastcore.Assigned {
+		m.LegSide = Side(d.s_ComplexInstrumentUpdateInstrmtLegGrpElemLegSide.Val)
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_ComplexInstrumentUpdateInstrmtLegGrpElemLegSide)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.LegSide = Side(v)
+		}
 	}
-	if v, present, err := fastcore.DecodeDecimalBit(r, false, fastcore.OpNone, true, false, fastcore.Decimal{Mant: 0, Exp: 0}, &d.s_ComplexInstrumentUpdateInstrmtLegGrpElemLegPrice); err != nil {
-		return err
-	} else if present {
-		m.LegPrice = v
-		m.HasLegPrice = true
+	pm <<= 1
+	if !r.TryReadNull() {
+		exp, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if exp, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			mant, ok := r.TryReadInt()
+			if !ok {
+				var err error
+				if mant, err = r.ReadInt(); err != nil {
+					return err
+				}
+			}
+			m.LegPrice = fastcore.Decimal{Mant: mant, Exp: int32(exp)}
+			m.HasLegPrice = true
+		}
 	}
 	return nil
 }
@@ -1387,17 +2329,36 @@ func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdateMarketSegm
 			return err
 		}
 	}
-	var pmBit bool
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_ComplexInstrumentUpdateMarketSegmentGrpElemMarketSegmentID); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_ComplexInstrumentUpdateMarketSegmentGrpElemMarketSegmentID.State, d.s_ComplexInstrumentUpdateMarketSegmentGrpElemMarketSegmentID.Val = fastcore.Assigned, v
 		m.MarketSegmentID = v
+	} else if d.s_ComplexInstrumentUpdateMarketSegmentGrpElemMarketSegmentID.State == fastcore.Assigned {
+		m.MarketSegmentID = d.s_ComplexInstrumentUpdateMarketSegmentGrpElemMarketSegmentID.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_ComplexInstrumentUpdateMarketSegmentGrpElemMarketSegmentID)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.MarketSegmentID = v
+		}
 	}
-	if v, present, err := fastcore.DecodeUintNone(r, false); err != nil {
-		return err
-	} else if present {
+	pm <<= 1
+	{
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
 		m.ImpliedMarketIndicator = ImpliedMarketIndicator(v)
 	}
 	return nil
@@ -1423,21 +2384,10 @@ func (d *ComplexInstrumentUpdateDecoder) Decode(r *fastcore.Reader, m *ComplexIn
 func (d *ComplexInstrumentUpdateDecoder) Reset() {
 	d.s_ComplexInstrumentUpdateMsgSeqNum.Reset()
 	d.s_ComplexInstrumentUpdateSenderCompID.Reset()
-	d.s_ComplexInstrumentUpdateSecurityID.Reset()
-	d.s_ComplexInstrumentUpdateSecurityDesc.Reset()
-	d.s_ComplexInstrumentUpdateSecuritySubType.Reset()
 	d.s_ComplexInstrumentUpdateProductComplex.Reset()
-	d.s_ComplexInstrumentUpdateLegRatioMultiplier.Reset()
-	d.s_ComplexInstrumentUpdateInstrmtLegGrpLen.Reset()
-	d.s_ComplexInstrumentUpdateTransactTime.Reset()
 	d.s_ComplexInstrumentUpdateInstrmtLegGrpElemLegSymbol.Reset()
-	d.s_ComplexInstrumentUpdateInstrmtLegGrpElemLegSecurityID.Reset()
-	d.s_ComplexInstrumentUpdateInstrmtLegGrpElemLegSecurityType.Reset()
-	d.s_ComplexInstrumentUpdateInstrmtLegGrpElemLegRatioQty.Reset()
 	d.s_ComplexInstrumentUpdateInstrmtLegGrpElemLegSide.Reset()
-	d.s_ComplexInstrumentUpdateInstrmtLegGrpElemLegPrice.Reset()
 	d.s_ComplexInstrumentUpdateMarketSegmentGrpElemMarketSegmentID.Reset()
-	d.s_ComplexInstrumentUpdateMarketSegmentGrpElemImpliedMarketIndicator.Reset()
 }
 
 // isFASTMessage marks ComplexInstrumentUpdate as a Message.
@@ -1476,30 +2426,75 @@ type QuoteRequestDecoder struct {
 }
 
 func (d *QuoteRequestDecoder) decodeQuoteRequest(r *fastcore.Reader, pm uint64, m *QuoteRequest) error {
-	var pmBit bool
 	m.MsgType = "R"
 
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, false, false, 0, &d.s_QuoteRequestMsgSeqNum); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_QuoteRequestMsgSeqNum.State, d.s_QuoteRequestMsgSeqNum.Val = fastcore.Assigned, v
 		m.MsgSeqNum = v
+	} else if d.s_QuoteRequestMsgSeqNum.State == fastcore.Assigned {
+		d.s_QuoteRequestMsgSeqNum.Val = (d.s_QuoteRequestMsgSeqNum.Val + 1) & 0xFFFFFFFF
+		m.MsgSeqNum = d.s_QuoteRequestMsgSeqNum.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_QuoteRequestMsgSeqNum)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.MsgSeqNum = v
+		}
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_QuoteRequestSenderCompID); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_QuoteRequestSenderCompID.State, d.s_QuoteRequestSenderCompID.Val = fastcore.Assigned, v
 		m.SenderCompID = v
+	} else if d.s_QuoteRequestSenderCompID.State == fastcore.Assigned {
+		m.SenderCompID = d.s_QuoteRequestSenderCompID.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_QuoteRequestSenderCompID)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.SenderCompID = v
+		}
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_QuoteRequestMarketSegmentID); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_QuoteRequestMarketSegmentID.State, d.s_QuoteRequestMarketSegmentID.Val = fastcore.Assigned, v
 		m.MarketSegmentID = v
+	} else if d.s_QuoteRequestMarketSegmentID.State == fastcore.Assigned {
+		m.MarketSegmentID = d.s_QuoteRequestMarketSegmentID.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_QuoteRequestMarketSegmentID)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.MarketSegmentID = v
+		}
 	}
+	pm <<= 1
 	{
 		present := true
 		if present {
@@ -1528,39 +2523,116 @@ func (d *QuoteRequestDecoder) decodeQuoteRequestQuotReqGrpElem(r *fastcore.Reade
 			return err
 		}
 	}
-	var pmBit bool
 	m.HasSide = false
 	m.HasOrderQty = false
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeIntCopyBit(r, pmBit, false, false, 0, &d.s_QuoteRequestQuotReqGrpElemSecurityID); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadInt()
+		if !ok {
+			var err error
+			if v, err = r.ReadInt(); err != nil {
+				return err
+			}
+		}
+		d.s_QuoteRequestQuotReqGrpElemSecurityID.State, d.s_QuoteRequestQuotReqGrpElemSecurityID.Val = fastcore.Assigned, v
 		m.SecurityID = v
+	} else if d.s_QuoteRequestQuotReqGrpElemSecurityID.State == fastcore.Assigned {
+		m.SecurityID = d.s_QuoteRequestQuotReqGrpElemSecurityID.Val
+	} else {
+		v, present, err := fastcore.ResolveIntAbsent(false, false, 0, &d.s_QuoteRequestQuotReqGrpElemSecurityID)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.SecurityID = v
+		}
 	}
+	pm <<= 1
 	m.SecurityIDSource = "M"
 
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, true, false, 0, &d.s_QuoteRequestQuotReqGrpElemSide); err != nil {
-		return err
-	} else if present {
-		m.Side = Side(v)
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if null {
+			d.s_QuoteRequestQuotReqGrpElemSide.State = fastcore.Empty
+		} else {
+			d.s_QuoteRequestQuotReqGrpElemSide.State, d.s_QuoteRequestQuotReqGrpElemSide.Val = fastcore.Assigned, v
+			m.Side = Side(v)
+			m.HasSide = true
+		}
+	} else if d.s_QuoteRequestQuotReqGrpElemSide.State == fastcore.Assigned {
+		m.Side = Side(d.s_QuoteRequestQuotReqGrpElemSide.Val)
 		m.HasSide = true
+	} else if d.s_QuoteRequestQuotReqGrpElemSide.State == fastcore.Undefined {
+		v, present, err := fastcore.ResolveUintAbsent(true, false, 0, &d.s_QuoteRequestQuotReqGrpElemSide)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.Side = Side(v)
+			m.HasSide = true
+		}
 	}
-	if mant, exp, present, err := fastcore.DecodeDecimalDelta(r, true, false, 0, 0, &d.s_QuoteRequestQuotReqGrpElemOrderQty); err != nil {
-		return err
-	} else if present {
-		m.OrderQty = fastcore.Decimal{Mant: mant, Exp: exp}
-		m.HasOrderQty = true
-	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeIntCopyBit(r, pmBit, false, false, 0, &d.s_QuoteRequestQuotReqGrpElemTransactTime); err != nil {
-		return err
-	} else if present {
-		m.TransactTime = fastcore.TimestampUTC(v, fastcore.UnitNanosecond)
+	if !r.TryReadNull() {
+		dExp, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if dExp, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			dMant, ok := r.TryReadInt()
+			if !ok {
+				var err error
+				if dMant, err = r.ReadInt(); err != nil {
+					return err
+				}
+			}
+			var baseMant int64
+			var baseExp int32
+			if d.s_QuoteRequestQuotReqGrpElemOrderQty.State == fastcore.Assigned {
+				baseMant, baseExp = d.s_QuoteRequestQuotReqGrpElemOrderQty.Mant, d.s_QuoteRequestQuotReqGrpElemOrderQty.Exp
+			} else {
+				var err error
+				if baseMant, baseExp, err = fastcore.ResolveDecimalDeltaBase(&d.s_QuoteRequestQuotReqGrpElemOrderQty, false, 0, 0); err != nil {
+					return err
+				}
+			}
+			mant := baseMant + dMant
+			exp := baseExp + int32(dExp)
+			d.s_QuoteRequestQuotReqGrpElemOrderQty.State, d.s_QuoteRequestQuotReqGrpElemOrderQty.Mant, d.s_QuoteRequestQuotReqGrpElemOrderQty.Exp = fastcore.Assigned, mant, exp
+			m.OrderQty = fastcore.Decimal{Mant: mant, Exp: exp}
+			m.HasOrderQty = true
+		}
 	}
+	if pm >= 1<<63 {
+		v, ok := r.TryReadInt()
+		if !ok {
+			var err error
+			if v, err = r.ReadInt(); err != nil {
+				return err
+			}
+		}
+		d.s_QuoteRequestQuotReqGrpElemTransactTime.State, d.s_QuoteRequestQuotReqGrpElemTransactTime.Val = fastcore.Assigned, v
+		m.TransactTime = time.Unix(0, v).UTC()
+	} else if d.s_QuoteRequestQuotReqGrpElemTransactTime.State == fastcore.Assigned {
+		m.TransactTime = time.Unix(0, d.s_QuoteRequestQuotReqGrpElemTransactTime.Val).UTC()
+	} else {
+		v, present, err := fastcore.ResolveIntAbsent(false, false, 0, &d.s_QuoteRequestQuotReqGrpElemTransactTime)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.TransactTime = time.Unix(0, v).UTC()
+		}
+	}
+	pm <<= 1
 	return nil
 }
 
@@ -1622,61 +2694,102 @@ type CrossRequest struct {
 // dictionary state persists as the field operators require.
 type CrossRequestDecoder struct {
 	s_CrossRequestMsgSeqNum                   fastcore.UintSlot
-	s_CrossRequestSenderCompID                fastcore.UintSlot
-	s_CrossRequestMarketSegmentID             fastcore.UintSlot
-	s_CrossRequestSecurityID                  fastcore.IntSlot
-	s_CrossRequestOrderQty                    fastcore.DecimalSlot
-	s_CrossRequestCrossRequestType            fastcore.UintSlot
-	s_CrossRequestMDEntryPx                   fastcore.DecimalSlot
-	s_CrossRequestTransactTime                fastcore.IntSlot
 	s_CrossRequestCrossRequestSideGrpElemSide fastcore.UintSlot
 }
 
 func (d *CrossRequestDecoder) decodeCrossRequest(r *fastcore.Reader, pm uint64, m *CrossRequest) error {
-	var pmBit bool
 	m.HasOrderQty = false
 	m.HasMDEntryPx = false
 	m.MsgType = "U16"
 
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, false, false, 0, &d.s_CrossRequestMsgSeqNum); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_CrossRequestMsgSeqNum.State, d.s_CrossRequestMsgSeqNum.Val = fastcore.Assigned, v
 		m.MsgSeqNum = v
+	} else if d.s_CrossRequestMsgSeqNum.State == fastcore.Assigned {
+		d.s_CrossRequestMsgSeqNum.Val = (d.s_CrossRequestMsgSeqNum.Val + 1) & 0xFFFFFFFF
+		m.MsgSeqNum = d.s_CrossRequestMsgSeqNum.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_CrossRequestMsgSeqNum)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.MsgSeqNum = v
+		}
 	}
-	if v, present, err := fastcore.DecodeUintNone(r, false); err != nil {
-		return err
-	} else if present {
+	pm <<= 1
+	{
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
 		m.SenderCompID = v
 	}
-	if v, present, err := fastcore.DecodeUintNone(r, false); err != nil {
-		return err
-	} else if present {
+	{
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
 		m.MarketSegmentID = v
 	}
-	if v, present, err := fastcore.DecodeIntNone(r, false); err != nil {
-		return err
-	} else if present {
+	{
+		v, ok := r.TryReadInt()
+		if !ok {
+			var err error
+			if v, err = r.ReadInt(); err != nil {
+				return err
+			}
+		}
 		m.SecurityID = v
 	}
 	m.SecurityIDSource = "M"
 
-	if v, present, err := fastcore.DecodeDecimalBit(r, false, fastcore.OpNone, true, false, fastcore.Decimal{Mant: 0, Exp: 0}, &d.s_CrossRequestOrderQty); err != nil {
-		return err
-	} else if present {
-		m.OrderQty = v
-		m.HasOrderQty = true
+	if !r.TryReadNull() {
+		exp, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if exp, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			mant, ok := r.TryReadInt()
+			if !ok {
+				var err error
+				if mant, err = r.ReadInt(); err != nil {
+					return err
+				}
+			}
+			m.OrderQty = fastcore.Decimal{Mant: mant, Exp: int32(exp)}
+			m.HasOrderQty = true
+		}
 	}
-	if v, present, err := fastcore.DecodeUintNone(r, false); err != nil {
-		return err
-	} else if present {
+	{
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
 		m.CrossRequestType = CrossRequestType(v)
 	}
 	{
-		pmBit = pm >= 1<<63
+		present := pm >= 1<<63
 		pm <<= 1
-		present := pmBit
 		if present {
 			const n = 1
 			if cap(m.CrossRequestSideGrp) < int(n) {
@@ -1693,16 +2806,35 @@ func (d *CrossRequestDecoder) decodeCrossRequest(r *fastcore.Reader, pm uint64, 
 			m.CrossRequestSideGrp = m.CrossRequestSideGrp[:0]
 		}
 	}
-	if v, present, err := fastcore.DecodeDecimalBit(r, false, fastcore.OpNone, true, false, fastcore.Decimal{Mant: 0, Exp: 0}, &d.s_CrossRequestMDEntryPx); err != nil {
-		return err
-	} else if present {
-		m.MDEntryPx = v
-		m.HasMDEntryPx = true
+	if !r.TryReadNull() {
+		exp, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if exp, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			mant, ok := r.TryReadInt()
+			if !ok {
+				var err error
+				if mant, err = r.ReadInt(); err != nil {
+					return err
+				}
+			}
+			m.MDEntryPx = fastcore.Decimal{Mant: mant, Exp: int32(exp)}
+			m.HasMDEntryPx = true
+		}
 	}
-	if v, present, err := fastcore.DecodeIntNone(r, false); err != nil {
-		return err
-	} else if present {
-		m.TransactTime = fastcore.TimestampUTC(v, fastcore.UnitNanosecond)
+	{
+		v, ok := r.TryReadInt()
+		if !ok {
+			var err error
+			if v, err = r.ReadInt(); err != nil {
+				return err
+			}
+		}
+		m.TransactTime = time.Unix(0, v).UTC()
 	}
 	return nil
 }
@@ -1714,16 +2846,36 @@ func (d *CrossRequestDecoder) decodeCrossRequestCrossRequestSideGrpElem(r *fastc
 			return err
 		}
 	}
-	var pmBit bool
 	m.HasSide = false
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, true, false, 0, &d.s_CrossRequestCrossRequestSideGrpElemSide); err != nil {
-		return err
-	} else if present {
-		m.Side = Side(v)
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if null {
+			d.s_CrossRequestCrossRequestSideGrpElemSide.State = fastcore.Empty
+		} else {
+			d.s_CrossRequestCrossRequestSideGrpElemSide.State, d.s_CrossRequestCrossRequestSideGrpElemSide.Val = fastcore.Assigned, v
+			m.Side = Side(v)
+			m.HasSide = true
+		}
+	} else if d.s_CrossRequestCrossRequestSideGrpElemSide.State == fastcore.Assigned {
+		m.Side = Side(d.s_CrossRequestCrossRequestSideGrpElemSide.Val)
 		m.HasSide = true
+	} else if d.s_CrossRequestCrossRequestSideGrpElemSide.State == fastcore.Undefined {
+		v, present, err := fastcore.ResolveUintAbsent(true, false, 0, &d.s_CrossRequestCrossRequestSideGrpElemSide)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.Side = Side(v)
+			m.HasSide = true
+		}
 	}
+	pm <<= 1
 	m.InputSource = InputSource(0)
 
 	return nil
@@ -1748,13 +2900,6 @@ func (d *CrossRequestDecoder) Decode(r *fastcore.Reader, m *CrossRequest) error 
 // with global dictionary scope).
 func (d *CrossRequestDecoder) Reset() {
 	d.s_CrossRequestMsgSeqNum.Reset()
-	d.s_CrossRequestSenderCompID.Reset()
-	d.s_CrossRequestMarketSegmentID.Reset()
-	d.s_CrossRequestSecurityID.Reset()
-	d.s_CrossRequestOrderQty.Reset()
-	d.s_CrossRequestCrossRequestType.Reset()
-	d.s_CrossRequestMDEntryPx.Reset()
-	d.s_CrossRequestTransactTime.Reset()
 	d.s_CrossRequestCrossRequestSideGrpElemSide.Reset()
 }
 
@@ -1845,50 +2990,30 @@ type DepthSnapshot struct {
 // DepthSnapshotDecoder decodes DepthSnapshot messages. Reuse it across messages; its
 // dictionary state persists as the field operators require.
 type DepthSnapshotDecoder struct {
-	s_DepthSnapshotMsgSeqNum                                 fastcore.UintSlot
-	s_DepthSnapshotSenderCompID                              fastcore.UintSlot
-	s_DepthSnapshotLastMsgSeqNumProcessed                    fastcore.UintSlot
-	s_DepthSnapshotRefreshIndicator                          fastcore.UintSlot
-	s_DepthSnapshotMarketSegmentID                           fastcore.UintSlot
-	s_DepthSnapshotSecurityID                                fastcore.IntSlot
-	s_DepthSnapshotProductComplex                            fastcore.UintSlot
-	s_DepthSnapshotSecurityStatus                            fastcore.UintSlot
-	s_DepthSnapshotTESSecurityStatus                         fastcore.UintSlot
-	s_DepthSnapshotLastUpdateTime                            fastcore.IntSlot
-	s_DepthSnapshotTotalBuyQuantity                          fastcore.DecimalSlot
-	s_DepthSnapshotTotalSellQuantity                         fastcore.DecimalSlot
-	s_DepthSnapshotMDSshGrpLen                               fastcore.UintSlot
-	s_DepthSnapshotMDSshGrpElemMDOriginType                  fastcore.UintSlot
-	s_DepthSnapshotMDSshGrpElemMDEntryType                   fastcore.UintSlot
-	s_DepthSnapshotMDSshGrpElemMDBookType                    fastcore.UintSlot
-	s_DepthSnapshotMDSshGrpElemMDSubBookType                 fastcore.UintSlot
-	s_DepthSnapshotMDSshGrpElemTrdType                       fastcore.UintSlot
-	s_DepthSnapshotMDSshGrpElemTradingSessionID              fastcore.UintSlot
-	s_DepthSnapshotMDSshGrpElemTradingSessionSubID           fastcore.UintSlot
-	s_DepthSnapshotMDSshGrpElemTESTradSesStatus              fastcore.UintSlot
-	s_DepthSnapshotMDSshGrpElemSecurityTradingStatus         fastcore.UintSlot
-	s_DepthSnapshotMDSshGrpElemMarketCondition               fastcore.UintSlot
-	s_DepthSnapshotMDSshGrpElemFastMarketIndicator           fastcore.UintSlot
-	s_DepthSnapshotMDSshGrpElemSecurityTradingEvent          fastcore.UintSlot
-	s_DepthSnapshotMDSshGrpElemPotentialSecurityTradingEvent fastcore.UintSlot
-	s_DepthSnapshotMDSshGrpElemSoldOutIndicator              fastcore.UintSlot
-	s_DepthSnapshotMDSshGrpElemTradeCondition                fastcore.UintSlot
-	s_DepthSnapshotMDSshGrpElemMultiLegReportingType         fastcore.UintSlot
-	s_DepthSnapshotMDSshGrpElemMultiLegPriceModel            fastcore.UintSlot
-	s_DepthSnapshotMDSshGrpElemQuoteCondition                fastcore.UintSlot
-	s_DepthSnapshotMDSshGrpElemMDEntryPx                     fastcore.DecimalSlot
-	s_DepthSnapshotMDSshGrpElemMDEntrySize                   fastcore.DecimalSlot
-	s_DepthSnapshotMDSshGrpElemNumberOfOrders                fastcore.UintSlot
-	s_DepthSnapshotMDSshGrpElemMDPriceLevel                  fastcore.UintSlot
-	s_DepthSnapshotMDSshGrpElemMDEntryTime                   fastcore.IntSlot
-	s_DepthSnapshotMDSshGrpElemNonDisclosedTradeVolume       fastcore.DecimalSlot
-	s_DepthSnapshotMDSshGrpElemTotalTradedValue              fastcore.DecimalSlot
-	s_DepthSnapshotMDSshGrpElemAverageTradedPrice            fastcore.DecimalSlot
-	s_DepthSnapshotMDSshGrpElemTotalNumOfTrades              fastcore.UintSlot
+	s_DepthSnapshotMsgSeqNum                      fastcore.UintSlot
+	s_DepthSnapshotSenderCompID                   fastcore.UintSlot
+	s_DepthSnapshotLastMsgSeqNumProcessed         fastcore.UintSlot
+	s_DepthSnapshotRefreshIndicator               fastcore.UintSlot
+	s_DepthSnapshotMarketSegmentID                fastcore.UintSlot
+	s_DepthSnapshotSecurityID                     fastcore.IntSlot
+	s_DepthSnapshotProductComplex                 fastcore.UintSlot
+	s_DepthSnapshotLastUpdateTime                 fastcore.IntSlot
+	s_DepthSnapshotTotalBuyQuantity               fastcore.DecimalSlot
+	s_DepthSnapshotTotalSellQuantity              fastcore.DecimalSlot
+	s_DepthSnapshotMDSshGrpElemMDEntryType        fastcore.UintSlot
+	s_DepthSnapshotMDSshGrpElemMDBookType         fastcore.UintSlot
+	s_DepthSnapshotMDSshGrpElemMDSubBookType      fastcore.UintSlot
+	s_DepthSnapshotMDSshGrpElemQuoteCondition     fastcore.UintSlot
+	s_DepthSnapshotMDSshGrpElemMDEntryPx          fastcore.DecimalSlot
+	s_DepthSnapshotMDSshGrpElemMDEntrySize        fastcore.DecimalSlot
+	s_DepthSnapshotMDSshGrpElemNumberOfOrders     fastcore.UintSlot
+	s_DepthSnapshotMDSshGrpElemMDPriceLevel       fastcore.UintSlot
+	s_DepthSnapshotMDSshGrpElemMDEntryTime        fastcore.IntSlot
+	s_DepthSnapshotMDSshGrpElemTotalTradedValue   fastcore.DecimalSlot
+	s_DepthSnapshotMDSshGrpElemAverageTradedPrice fastcore.DecimalSlot
 }
 
 func (d *DepthSnapshotDecoder) decodeDepthSnapshot(r *fastcore.Reader, pm uint64, m *DepthSnapshot) error {
-	var pmBit bool
 	m.HasMsgSeqNum = false
 	m.HasLastMsgSeqNumProcessed = false
 	m.HasRefreshIndicator = false
@@ -1897,102 +3022,316 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshot(r *fastcore.Reader, pm uint64
 	m.HasTotalSellQuantity = false
 	m.MsgType = "W"
 
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, true, false, 0, &d.s_DepthSnapshotMsgSeqNum); err != nil {
-		return err
-	} else if present {
-		m.MsgSeqNum = v
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if null {
+			d.s_DepthSnapshotMsgSeqNum.State = fastcore.Empty
+		} else {
+			d.s_DepthSnapshotMsgSeqNum.State, d.s_DepthSnapshotMsgSeqNum.Val = fastcore.Assigned, v
+			m.MsgSeqNum = v
+			m.HasMsgSeqNum = true
+		}
+	} else if d.s_DepthSnapshotMsgSeqNum.State == fastcore.Assigned {
+		d.s_DepthSnapshotMsgSeqNum.Val = (d.s_DepthSnapshotMsgSeqNum.Val + 1) & 0xFFFFFFFF
+		m.MsgSeqNum = d.s_DepthSnapshotMsgSeqNum.Val
 		m.HasMsgSeqNum = true
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_DepthSnapshotSenderCompID); err != nil {
-		return err
-	} else if present {
-		m.SenderCompID = v
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, true, false, 0, &d.s_DepthSnapshotLastMsgSeqNumProcessed); err != nil {
-		return err
-	} else if present {
-		m.LastMsgSeqNumProcessed = v
-		m.HasLastMsgSeqNumProcessed = true
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, true, false, 0, &d.s_DepthSnapshotRefreshIndicator); err != nil {
-		return err
-	} else if present {
-		m.RefreshIndicator = RefreshIndicator(v)
-		m.HasRefreshIndicator = true
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_DepthSnapshotMarketSegmentID); err != nil {
-		return err
-	} else if present {
-		m.MarketSegmentID = v
-	}
-	if v, present, err := fastcore.DecodeIntDelta(r, false, false, 0, &d.s_DepthSnapshotSecurityID); err != nil {
-		return err
-	} else if present {
-		m.SecurityID = v
-	}
-	m.SecurityIDSource = "M"
-
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_DepthSnapshotProductComplex); err != nil {
-		return err
-	} else if present {
-		m.ProductComplex = ProductComplex(v)
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 0); err != nil {
-		return err
-	} else if present {
-		m.SecurityStatus = SecurityStatus(v)
-	}
-	if v, present, err := fastcore.DecodeUintNone(r, true); err != nil {
-		return err
-	} else if present {
-		m.TESSecurityStatus = SecurityStatus(v)
-		m.HasTESSecurityStatus = true
-	}
-	if v, present, err := fastcore.DecodeIntDelta(r, false, false, 0, &d.s_DepthSnapshotLastUpdateTime); err != nil {
-		return err
-	} else if present {
-		m.LastUpdateTime = fastcore.TimestampUTC(v, fastcore.UnitNanosecond)
-	}
-	if mant, exp, present, err := fastcore.DecodeDecimalDelta(r, true, false, 0, 0, &d.s_DepthSnapshotTotalBuyQuantity); err != nil {
-		return err
-	} else if present {
-		m.TotalBuyQuantity = fastcore.Decimal{Mant: mant, Exp: exp}
-		m.HasTotalBuyQuantity = true
-	}
-	if mant, exp, present, err := fastcore.DecodeDecimalDelta(r, true, false, 0, 0, &d.s_DepthSnapshotTotalSellQuantity); err != nil {
-		return err
-	} else if present {
-		m.TotalSellQuantity = fastcore.Decimal{Mant: mant, Exp: exp}
-		m.HasTotalSellQuantity = true
-	}
-	{
-		pmBit = pm >= 1<<63
-		pm <<= 1
-		n, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 1)
+	} else if d.s_DepthSnapshotMsgSeqNum.State == fastcore.Undefined {
+		v, present, err := fastcore.ResolveUintAbsent(true, false, 0, &d.s_DepthSnapshotMsgSeqNum)
 		if err != nil {
 			return err
 		}
 		if present {
-			// A length field comes off the wire unvalidated, and it is wide
-			// enough (uInt32/uInt64) to name a slice no machine can hold.
-			// Every element costs at least one byte to encode, so a length
-			// past the end of the frame is provably corrupt — reject it
-			// before allocating, or a single damaged datagram takes the
-			// process down with an unrecoverable out-of-memory.
+			m.MsgSeqNum = v
+			m.HasMsgSeqNum = true
+		}
+	}
+	pm <<= 1
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_DepthSnapshotSenderCompID.State, d.s_DepthSnapshotSenderCompID.Val = fastcore.Assigned, v
+		m.SenderCompID = v
+	} else if d.s_DepthSnapshotSenderCompID.State == fastcore.Assigned {
+		m.SenderCompID = d.s_DepthSnapshotSenderCompID.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_DepthSnapshotSenderCompID)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.SenderCompID = v
+		}
+	}
+	pm <<= 1
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if null {
+			d.s_DepthSnapshotLastMsgSeqNumProcessed.State = fastcore.Empty
+		} else {
+			d.s_DepthSnapshotLastMsgSeqNumProcessed.State, d.s_DepthSnapshotLastMsgSeqNumProcessed.Val = fastcore.Assigned, v
+			m.LastMsgSeqNumProcessed = v
+			m.HasLastMsgSeqNumProcessed = true
+		}
+	} else if d.s_DepthSnapshotLastMsgSeqNumProcessed.State == fastcore.Assigned {
+		d.s_DepthSnapshotLastMsgSeqNumProcessed.Val = (d.s_DepthSnapshotLastMsgSeqNumProcessed.Val + 1) & 0xFFFFFFFF
+		m.LastMsgSeqNumProcessed = d.s_DepthSnapshotLastMsgSeqNumProcessed.Val
+		m.HasLastMsgSeqNumProcessed = true
+	} else if d.s_DepthSnapshotLastMsgSeqNumProcessed.State == fastcore.Undefined {
+		v, present, err := fastcore.ResolveUintAbsent(true, false, 0, &d.s_DepthSnapshotLastMsgSeqNumProcessed)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.LastMsgSeqNumProcessed = v
+			m.HasLastMsgSeqNumProcessed = true
+		}
+	}
+	pm <<= 1
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if null {
+			d.s_DepthSnapshotRefreshIndicator.State = fastcore.Empty
+		} else {
+			d.s_DepthSnapshotRefreshIndicator.State, d.s_DepthSnapshotRefreshIndicator.Val = fastcore.Assigned, v
+			m.RefreshIndicator = RefreshIndicator(v)
+			m.HasRefreshIndicator = true
+		}
+	} else if d.s_DepthSnapshotRefreshIndicator.State == fastcore.Assigned {
+		m.RefreshIndicator = RefreshIndicator(d.s_DepthSnapshotRefreshIndicator.Val)
+		m.HasRefreshIndicator = true
+	} else if d.s_DepthSnapshotRefreshIndicator.State == fastcore.Undefined {
+		v, present, err := fastcore.ResolveUintAbsent(true, false, 0, &d.s_DepthSnapshotRefreshIndicator)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.RefreshIndicator = RefreshIndicator(v)
+			m.HasRefreshIndicator = true
+		}
+	}
+	pm <<= 1
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_DepthSnapshotMarketSegmentID.State, d.s_DepthSnapshotMarketSegmentID.Val = fastcore.Assigned, v
+		m.MarketSegmentID = v
+	} else if d.s_DepthSnapshotMarketSegmentID.State == fastcore.Assigned {
+		m.MarketSegmentID = d.s_DepthSnapshotMarketSegmentID.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_DepthSnapshotMarketSegmentID)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.MarketSegmentID = v
+		}
+	}
+	pm <<= 1
+	{
+		dv, ok := r.TryReadInt()
+		if !ok {
+			var err error
+			if dv, err = r.ReadInt(); err != nil {
+				return err
+			}
+		}
+		var base int64
+		if d.s_DepthSnapshotSecurityID.State == fastcore.Assigned {
+			base = d.s_DepthSnapshotSecurityID.Val
+		} else {
+			var err error
+			if base, err = fastcore.ResolveIntDeltaBase(&d.s_DepthSnapshotSecurityID, false, 0); err != nil {
+				return err
+			}
+		}
+		v := base + dv
+		d.s_DepthSnapshotSecurityID.State, d.s_DepthSnapshotSecurityID.Val = fastcore.Assigned, v
+		m.SecurityID = v
+	}
+	m.SecurityIDSource = "M"
+
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_DepthSnapshotProductComplex.State, d.s_DepthSnapshotProductComplex.Val = fastcore.Assigned, v
+		m.ProductComplex = ProductComplex(v)
+	} else if d.s_DepthSnapshotProductComplex.State == fastcore.Assigned {
+		m.ProductComplex = ProductComplex(d.s_DepthSnapshotProductComplex.Val)
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_DepthSnapshotProductComplex)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.ProductComplex = ProductComplex(v)
+		}
+	}
+	pm <<= 1
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		m.SecurityStatus = SecurityStatus(v)
+	} else {
+		m.SecurityStatus = SecurityStatus(0)
+	}
+	pm <<= 1
+	{
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			m.TESSecurityStatus = SecurityStatus(v)
+			m.HasTESSecurityStatus = true
+		}
+	}
+	{
+		dv, ok := r.TryReadInt()
+		if !ok {
+			var err error
+			if dv, err = r.ReadInt(); err != nil {
+				return err
+			}
+		}
+		var base int64
+		if d.s_DepthSnapshotLastUpdateTime.State == fastcore.Assigned {
+			base = d.s_DepthSnapshotLastUpdateTime.Val
+		} else {
+			var err error
+			if base, err = fastcore.ResolveIntDeltaBase(&d.s_DepthSnapshotLastUpdateTime, false, 0); err != nil {
+				return err
+			}
+		}
+		v := base + dv
+		d.s_DepthSnapshotLastUpdateTime.State, d.s_DepthSnapshotLastUpdateTime.Val = fastcore.Assigned, v
+		m.LastUpdateTime = time.Unix(0, v).UTC()
+	}
+	if !r.TryReadNull() {
+		dExp, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if dExp, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			dMant, ok := r.TryReadInt()
+			if !ok {
+				var err error
+				if dMant, err = r.ReadInt(); err != nil {
+					return err
+				}
+			}
+			var baseMant int64
+			var baseExp int32
+			if d.s_DepthSnapshotTotalBuyQuantity.State == fastcore.Assigned {
+				baseMant, baseExp = d.s_DepthSnapshotTotalBuyQuantity.Mant, d.s_DepthSnapshotTotalBuyQuantity.Exp
+			} else {
+				var err error
+				if baseMant, baseExp, err = fastcore.ResolveDecimalDeltaBase(&d.s_DepthSnapshotTotalBuyQuantity, false, 0, 0); err != nil {
+					return err
+				}
+			}
+			mant := baseMant + dMant
+			exp := baseExp + int32(dExp)
+			d.s_DepthSnapshotTotalBuyQuantity.State, d.s_DepthSnapshotTotalBuyQuantity.Mant, d.s_DepthSnapshotTotalBuyQuantity.Exp = fastcore.Assigned, mant, exp
+			m.TotalBuyQuantity = fastcore.Decimal{Mant: mant, Exp: exp}
+			m.HasTotalBuyQuantity = true
+		}
+	}
+	if !r.TryReadNull() {
+		dExp, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if dExp, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			dMant, ok := r.TryReadInt()
+			if !ok {
+				var err error
+				if dMant, err = r.ReadInt(); err != nil {
+					return err
+				}
+			}
+			var baseMant int64
+			var baseExp int32
+			if d.s_DepthSnapshotTotalSellQuantity.State == fastcore.Assigned {
+				baseMant, baseExp = d.s_DepthSnapshotTotalSellQuantity.Mant, d.s_DepthSnapshotTotalSellQuantity.Exp
+			} else {
+				var err error
+				if baseMant, baseExp, err = fastcore.ResolveDecimalDeltaBase(&d.s_DepthSnapshotTotalSellQuantity, false, 0, 0); err != nil {
+					return err
+				}
+			}
+			mant := baseMant + dMant
+			exp := baseExp + int32(dExp)
+			d.s_DepthSnapshotTotalSellQuantity.State, d.s_DepthSnapshotTotalSellQuantity.Mant, d.s_DepthSnapshotTotalSellQuantity.Exp = fastcore.Assigned, mant, exp
+			m.TotalSellQuantity = fastcore.Decimal{Mant: mant, Exp: exp}
+			m.HasTotalSellQuantity = true
+		}
+	}
+	{
+		var n uint64
+		var present bool
+		if pm >= 1<<63 {
+			v, ok := r.TryReadUint()
+			if !ok {
+				var err error
+				if v, err = r.ReadUint(); err != nil {
+					return err
+				}
+			}
+			n = v
+			present = true
+		} else {
+			n = 1
+			present = true
+		}
+		pm <<= 1
+		if present {
 			if n > uint64(r.Remaining()) {
 				return fmt.Errorf("fast: sequence MDSshGrp length %d exceeds %d remaining bytes", n, r.Remaining())
 			}
@@ -2020,7 +3359,6 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 			return err
 		}
 	}
-	var pmBit bool
 	m.HasMDBookType = false
 	m.HasMDSubBookType = false
 	m.HasTrdType = false
@@ -2046,208 +3384,561 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 	m.HasTotalTradedValue = false
 	m.HasAverageTradedPrice = false
 	m.HasTotalNumOfTrades = false
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, false, true, 0); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
 		m.MDOriginType = MDOriginType(v)
+	} else {
+		m.MDOriginType = MDOriginType(0)
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_DepthSnapshotMDSshGrpElemMDEntryType); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_DepthSnapshotMDSshGrpElemMDEntryType.State, d.s_DepthSnapshotMDSshGrpElemMDEntryType.Val = fastcore.Assigned, v
 		m.MDEntryType = MDEntryType(v)
+	} else if d.s_DepthSnapshotMDSshGrpElemMDEntryType.State == fastcore.Assigned {
+		m.MDEntryType = MDEntryType(d.s_DepthSnapshotMDSshGrpElemMDEntryType.Val)
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_DepthSnapshotMDSshGrpElemMDEntryType)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.MDEntryType = MDEntryType(v)
+		}
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, true, false, 0, &d.s_DepthSnapshotMDSshGrpElemMDBookType); err != nil {
-		return err
-	} else if present {
-		m.MDBookType = MDBookType(v)
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if null {
+			d.s_DepthSnapshotMDSshGrpElemMDBookType.State = fastcore.Empty
+		} else {
+			d.s_DepthSnapshotMDSshGrpElemMDBookType.State, d.s_DepthSnapshotMDSshGrpElemMDBookType.Val = fastcore.Assigned, v
+			m.MDBookType = MDBookType(v)
+			m.HasMDBookType = true
+		}
+	} else if d.s_DepthSnapshotMDSshGrpElemMDBookType.State == fastcore.Assigned {
+		m.MDBookType = MDBookType(d.s_DepthSnapshotMDSshGrpElemMDBookType.Val)
 		m.HasMDBookType = true
+	} else if d.s_DepthSnapshotMDSshGrpElemMDBookType.State == fastcore.Undefined {
+		v, present, err := fastcore.ResolveUintAbsent(true, false, 0, &d.s_DepthSnapshotMDSshGrpElemMDBookType)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.MDBookType = MDBookType(v)
+			m.HasMDBookType = true
+		}
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, true, false, 0, &d.s_DepthSnapshotMDSshGrpElemMDSubBookType); err != nil {
-		return err
-	} else if present {
-		m.MDSubBookType = MDSubBookType(v)
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if null {
+			d.s_DepthSnapshotMDSshGrpElemMDSubBookType.State = fastcore.Empty
+		} else {
+			d.s_DepthSnapshotMDSshGrpElemMDSubBookType.State, d.s_DepthSnapshotMDSshGrpElemMDSubBookType.Val = fastcore.Assigned, v
+			m.MDSubBookType = MDSubBookType(v)
+			m.HasMDSubBookType = true
+		}
+	} else if d.s_DepthSnapshotMDSshGrpElemMDSubBookType.State == fastcore.Assigned {
+		m.MDSubBookType = MDSubBookType(d.s_DepthSnapshotMDSshGrpElemMDSubBookType.Val)
 		m.HasMDSubBookType = true
+	} else if d.s_DepthSnapshotMDSshGrpElemMDSubBookType.State == fastcore.Undefined {
+		v, present, err := fastcore.ResolveUintAbsent(true, false, 0, &d.s_DepthSnapshotMDSshGrpElemMDSubBookType)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.MDSubBookType = MDSubBookType(v)
+			m.HasMDSubBookType = true
+		}
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
-		return err
-	} else if present {
-		m.TrdType = TrdType(v)
-		m.HasTrdType = true
+	if pm>>51 != 0 {
+		if pm >= 1<<63 {
+			v, null, ok := r.TryReadNullableUint()
+			if !ok {
+				var err error
+				if v, null, err = r.ReadNullableUint(); err != nil {
+					return err
+				}
+			}
+			if !null {
+				m.TrdType = TrdType(v)
+				m.HasTrdType = true
+			}
+		}
+		pm <<= 1
+		if pm >= 1<<63 {
+			v, null, ok := r.TryReadNullableUint()
+			if !ok {
+				var err error
+				if v, null, err = r.ReadNullableUint(); err != nil {
+					return err
+				}
+			}
+			if !null {
+				m.TradingSessionID = TradingSessionID(v)
+				m.HasTradingSessionID = true
+			}
+		}
+		pm <<= 1
+		if pm >= 1<<63 {
+			v, null, ok := r.TryReadNullableUint()
+			if !ok {
+				var err error
+				if v, null, err = r.ReadNullableUint(); err != nil {
+					return err
+				}
+			}
+			if !null {
+				m.TradingSessionSubID = TradingSessionSubID(v)
+				m.HasTradingSessionSubID = true
+			}
+		}
+		pm <<= 1
+		if pm >= 1<<63 {
+			v, null, ok := r.TryReadNullableUint()
+			if !ok {
+				var err error
+				if v, null, err = r.ReadNullableUint(); err != nil {
+					return err
+				}
+			}
+			if !null {
+				m.TESTradSesStatus = TradSesStatus(v)
+				m.HasTESTradSesStatus = true
+			}
+		}
+		pm <<= 1
+		if pm >= 1<<63 {
+			v, null, ok := r.TryReadNullableUint()
+			if !ok {
+				var err error
+				if v, null, err = r.ReadNullableUint(); err != nil {
+					return err
+				}
+			}
+			if !null {
+				m.SecurityTradingStatus = SecurityTradingStatus(v)
+				m.HasSecurityTradingStatus = true
+			}
+		}
+		pm <<= 1
+		if pm >= 1<<63 {
+			v, null, ok := r.TryReadNullableUint()
+			if !ok {
+				var err error
+				if v, null, err = r.ReadNullableUint(); err != nil {
+					return err
+				}
+			}
+			if !null {
+				m.MarketCondition = MarketCondition(v)
+				m.HasMarketCondition = true
+			}
+		}
+		pm <<= 1
+		if pm >= 1<<63 {
+			v, null, ok := r.TryReadNullableUint()
+			if !ok {
+				var err error
+				if v, null, err = r.ReadNullableUint(); err != nil {
+					return err
+				}
+			}
+			if !null {
+				m.FastMarketIndicator = FastMarketIndicator(v)
+				m.HasFastMarketIndicator = true
+			}
+		}
+		pm <<= 1
+		if pm >= 1<<63 {
+			v, null, ok := r.TryReadNullableUint()
+			if !ok {
+				var err error
+				if v, null, err = r.ReadNullableUint(); err != nil {
+					return err
+				}
+			}
+			if !null {
+				m.SecurityTradingEvent = SecurityTradingEvent(v)
+				m.HasSecurityTradingEvent = true
+			}
+		}
+		pm <<= 1
+		if pm >= 1<<63 {
+			v, null, ok := r.TryReadNullableUint()
+			if !ok {
+				var err error
+				if v, null, err = r.ReadNullableUint(); err != nil {
+					return err
+				}
+			}
+			if !null {
+				m.PotentialSecurityTradingEvent = SecurityTradingEvent(v)
+				m.HasPotentialSecurityTradingEvent = true
+			}
+		}
+		pm <<= 1
+		if pm >= 1<<63 {
+			v, null, ok := r.TryReadNullableUint()
+			if !ok {
+				var err error
+				if v, null, err = r.ReadNullableUint(); err != nil {
+					return err
+				}
+			}
+			if !null {
+				m.SoldOutIndicator = SoldOutIndicator(v)
+				m.HasSoldOutIndicator = true
+			}
+		}
+		pm <<= 1
+		if pm >= 1<<63 {
+			v, null, ok := r.TryReadNullableUint()
+			if !ok {
+				var err error
+				if v, null, err = r.ReadNullableUint(); err != nil {
+					return err
+				}
+			}
+			if !null {
+				m.TradeCondition = TradeConditionSet(v)
+				m.HasTradeCondition = true
+			}
+		}
+		pm <<= 1
+		if pm >= 1<<63 {
+			v, null, ok := r.TryReadNullableUint()
+			if !ok {
+				var err error
+				if v, null, err = r.ReadNullableUint(); err != nil {
+					return err
+				}
+			}
+			if !null {
+				m.MultiLegReportingType = MultiLegReportingType(v)
+				m.HasMultiLegReportingType = true
+			}
+		}
+		pm <<= 1
+		if pm >= 1<<63 {
+			v, null, ok := r.TryReadNullableUint()
+			if !ok {
+				var err error
+				if v, null, err = r.ReadNullableUint(); err != nil {
+					return err
+				}
+			}
+			if !null {
+				m.MultiLegPriceModel = MultiLegPriceModel(v)
+				m.HasMultiLegPriceModel = true
+			}
+		}
+		pm <<= 1
+	} else {
+		pm <<= 13
 	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
-		return err
-	} else if present {
-		m.TradingSessionID = TradingSessionID(v)
-		m.HasTradingSessionID = true
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
-		return err
-	} else if present {
-		m.TradingSessionSubID = TradingSessionSubID(v)
-		m.HasTradingSessionSubID = true
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
-		return err
-	} else if present {
-		m.TESTradSesStatus = TradSesStatus(v)
-		m.HasTESTradSesStatus = true
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
-		return err
-	} else if present {
-		m.SecurityTradingStatus = SecurityTradingStatus(v)
-		m.HasSecurityTradingStatus = true
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
-		return err
-	} else if present {
-		m.MarketCondition = MarketCondition(v)
-		m.HasMarketCondition = true
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
-		return err
-	} else if present {
-		m.FastMarketIndicator = FastMarketIndicator(v)
-		m.HasFastMarketIndicator = true
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
-		return err
-	} else if present {
-		m.SecurityTradingEvent = SecurityTradingEvent(v)
-		m.HasSecurityTradingEvent = true
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
-		return err
-	} else if present {
-		m.PotentialSecurityTradingEvent = SecurityTradingEvent(v)
-		m.HasPotentialSecurityTradingEvent = true
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
-		return err
-	} else if present {
-		m.SoldOutIndicator = SoldOutIndicator(v)
-		m.HasSoldOutIndicator = true
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
-		return err
-	} else if present {
-		m.TradeCondition = TradeConditionSet(v)
-		m.HasTradeCondition = true
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
-		return err
-	} else if present {
-		m.MultiLegReportingType = MultiLegReportingType(v)
-		m.HasMultiLegReportingType = true
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
-		return err
-	} else if present {
-		m.MultiLegPriceModel = MultiLegPriceModel(v)
-		m.HasMultiLegPriceModel = true
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, true, false, 0, &d.s_DepthSnapshotMDSshGrpElemQuoteCondition); err != nil {
-		return err
-	} else if present {
-		m.QuoteCondition = QuoteCondition(v)
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if null {
+			d.s_DepthSnapshotMDSshGrpElemQuoteCondition.State = fastcore.Empty
+		} else {
+			d.s_DepthSnapshotMDSshGrpElemQuoteCondition.State, d.s_DepthSnapshotMDSshGrpElemQuoteCondition.Val = fastcore.Assigned, v
+			m.QuoteCondition = QuoteCondition(v)
+			m.HasQuoteCondition = true
+		}
+	} else if d.s_DepthSnapshotMDSshGrpElemQuoteCondition.State == fastcore.Assigned {
+		m.QuoteCondition = QuoteCondition(d.s_DepthSnapshotMDSshGrpElemQuoteCondition.Val)
 		m.HasQuoteCondition = true
+	} else if d.s_DepthSnapshotMDSshGrpElemQuoteCondition.State == fastcore.Undefined {
+		v, present, err := fastcore.ResolveUintAbsent(true, false, 0, &d.s_DepthSnapshotMDSshGrpElemQuoteCondition)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.QuoteCondition = QuoteCondition(v)
+			m.HasQuoteCondition = true
+		}
 	}
-	if mant, exp, present, err := fastcore.DecodeDecimalDelta(r, true, false, 0, 0, &d.s_DepthSnapshotMDSshGrpElemMDEntryPx); err != nil {
-		return err
-	} else if present {
-		m.MDEntryPx = fastcore.Decimal{Mant: mant, Exp: exp}
-		m.HasMDEntryPx = true
-	}
-	if mant, exp, present, err := fastcore.DecodeDecimalDelta(r, true, false, 0, 0, &d.s_DepthSnapshotMDSshGrpElemMDEntrySize); err != nil {
-		return err
-	} else if present {
-		m.MDEntrySize = fastcore.Decimal{Mant: mant, Exp: exp}
-		m.HasMDEntrySize = true
-	}
-	if v, present, err := fastcore.DecodeUintDelta(r, true, false, 0, &d.s_DepthSnapshotMDSshGrpElemNumberOfOrders); err != nil {
-		return err
-	} else if present {
-		m.NumberOfOrders = v
-		m.HasNumberOfOrders = true
-	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, true, false, 0, &d.s_DepthSnapshotMDSshGrpElemMDPriceLevel); err != nil {
-		return err
-	} else if present {
-		m.MDPriceLevel = v
+	if !r.TryReadNull() {
+		dExp, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if dExp, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			dMant, ok := r.TryReadInt()
+			if !ok {
+				var err error
+				if dMant, err = r.ReadInt(); err != nil {
+					return err
+				}
+			}
+			var baseMant int64
+			var baseExp int32
+			if d.s_DepthSnapshotMDSshGrpElemMDEntryPx.State == fastcore.Assigned {
+				baseMant, baseExp = d.s_DepthSnapshotMDSshGrpElemMDEntryPx.Mant, d.s_DepthSnapshotMDSshGrpElemMDEntryPx.Exp
+			} else {
+				var err error
+				if baseMant, baseExp, err = fastcore.ResolveDecimalDeltaBase(&d.s_DepthSnapshotMDSshGrpElemMDEntryPx, false, 0, 0); err != nil {
+					return err
+				}
+			}
+			mant := baseMant + dMant
+			exp := baseExp + int32(dExp)
+			d.s_DepthSnapshotMDSshGrpElemMDEntryPx.State, d.s_DepthSnapshotMDSshGrpElemMDEntryPx.Mant, d.s_DepthSnapshotMDSshGrpElemMDEntryPx.Exp = fastcore.Assigned, mant, exp
+			m.MDEntryPx = fastcore.Decimal{Mant: mant, Exp: exp}
+			m.HasMDEntryPx = true
+		}
+	}
+	if !r.TryReadNull() {
+		dExp, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if dExp, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			dMant, ok := r.TryReadInt()
+			if !ok {
+				var err error
+				if dMant, err = r.ReadInt(); err != nil {
+					return err
+				}
+			}
+			var baseMant int64
+			var baseExp int32
+			if d.s_DepthSnapshotMDSshGrpElemMDEntrySize.State == fastcore.Assigned {
+				baseMant, baseExp = d.s_DepthSnapshotMDSshGrpElemMDEntrySize.Mant, d.s_DepthSnapshotMDSshGrpElemMDEntrySize.Exp
+			} else {
+				var err error
+				if baseMant, baseExp, err = fastcore.ResolveDecimalDeltaBase(&d.s_DepthSnapshotMDSshGrpElemMDEntrySize, false, 0, 0); err != nil {
+					return err
+				}
+			}
+			mant := baseMant + dMant
+			exp := baseExp + int32(dExp)
+			d.s_DepthSnapshotMDSshGrpElemMDEntrySize.State, d.s_DepthSnapshotMDSshGrpElemMDEntrySize.Mant, d.s_DepthSnapshotMDSshGrpElemMDEntrySize.Exp = fastcore.Assigned, mant, exp
+			m.MDEntrySize = fastcore.Decimal{Mant: mant, Exp: exp}
+			m.HasMDEntrySize = true
+		}
+	}
+	if !r.TryReadNull() {
+		dv, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if dv, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			var base uint64
+			if d.s_DepthSnapshotMDSshGrpElemNumberOfOrders.State == fastcore.Assigned {
+				base = d.s_DepthSnapshotMDSshGrpElemNumberOfOrders.Val
+			} else {
+				var err error
+				if base, err = fastcore.ResolveUintDeltaBase(&d.s_DepthSnapshotMDSshGrpElemNumberOfOrders, false, 0); err != nil {
+					return err
+				}
+			}
+			v := uint64(int64(base) + dv)
+			d.s_DepthSnapshotMDSshGrpElemNumberOfOrders.State, d.s_DepthSnapshotMDSshGrpElemNumberOfOrders.Val = fastcore.Assigned, v
+			m.NumberOfOrders = v
+			m.HasNumberOfOrders = true
+		}
+	}
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if null {
+			d.s_DepthSnapshotMDSshGrpElemMDPriceLevel.State = fastcore.Empty
+		} else {
+			d.s_DepthSnapshotMDSshGrpElemMDPriceLevel.State, d.s_DepthSnapshotMDSshGrpElemMDPriceLevel.Val = fastcore.Assigned, v
+			m.MDPriceLevel = v
+			m.HasMDPriceLevel = true
+		}
+	} else if d.s_DepthSnapshotMDSshGrpElemMDPriceLevel.State == fastcore.Assigned {
+		d.s_DepthSnapshotMDSshGrpElemMDPriceLevel.Val = (d.s_DepthSnapshotMDSshGrpElemMDPriceLevel.Val + 1) & 0xFFFFFFFF
+		m.MDPriceLevel = d.s_DepthSnapshotMDSshGrpElemMDPriceLevel.Val
 		m.HasMDPriceLevel = true
+	} else if d.s_DepthSnapshotMDSshGrpElemMDPriceLevel.State == fastcore.Undefined {
+		v, present, err := fastcore.ResolveUintAbsent(true, false, 0, &d.s_DepthSnapshotMDSshGrpElemMDPriceLevel)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.MDPriceLevel = v
+			m.HasMDPriceLevel = true
+		}
 	}
-	if v, present, err := fastcore.DecodeIntDelta(r, true, false, 0, &d.s_DepthSnapshotMDSshGrpElemMDEntryTime); err != nil {
-		return err
-	} else if present {
-		m.MDEntryTime = fastcore.TimestampUTC(v, fastcore.UnitNanosecond)
-		m.HasMDEntryTime = true
-	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeDecimalBit(r, pmBit, fastcore.OpDefault, true, false, fastcore.Decimal{Mant: 0, Exp: 0}, &d.s_DepthSnapshotMDSshGrpElemNonDisclosedTradeVolume); err != nil {
-		return err
-	} else if present {
-		m.NonDisclosedTradeVolume = v
-		m.HasNonDisclosedTradeVolume = true
+	if !r.TryReadNull() {
+		dv, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if dv, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			var base int64
+			if d.s_DepthSnapshotMDSshGrpElemMDEntryTime.State == fastcore.Assigned {
+				base = d.s_DepthSnapshotMDSshGrpElemMDEntryTime.Val
+			} else {
+				var err error
+				if base, err = fastcore.ResolveIntDeltaBase(&d.s_DepthSnapshotMDSshGrpElemMDEntryTime, false, 0); err != nil {
+					return err
+				}
+			}
+			v := base + dv
+			d.s_DepthSnapshotMDSshGrpElemMDEntryTime.State, d.s_DepthSnapshotMDSshGrpElemMDEntryTime.Val = fastcore.Assigned, v
+			m.MDEntryTime = time.Unix(0, v).UTC()
+			m.HasMDEntryTime = true
+		}
 	}
-	if mant, exp, present, err := fastcore.DecodeDecimalDelta(r, true, false, 0, 0, &d.s_DepthSnapshotMDSshGrpElemTotalTradedValue); err != nil {
-		return err
-	} else if present {
-		m.TotalTradedValue = fastcore.Decimal{Mant: mant, Exp: exp}
-		m.HasTotalTradedValue = true
+	if pm >= 1<<63 {
+		if !r.TryReadNull() {
+			exp, null, ok := r.TryReadNullableInt()
+			if !ok {
+				var err error
+				if exp, null, err = r.ReadNullableInt(); err != nil {
+					return err
+				}
+			}
+			if !null {
+				mant, ok := r.TryReadInt()
+				if !ok {
+					var err error
+					if mant, err = r.ReadInt(); err != nil {
+						return err
+					}
+				}
+				m.NonDisclosedTradeVolume = fastcore.Decimal{Mant: mant, Exp: int32(exp)}
+				m.HasNonDisclosedTradeVolume = true
+			}
+		}
 	}
-	if mant, exp, present, err := fastcore.DecodeDecimalDelta(r, true, false, 0, 0, &d.s_DepthSnapshotMDSshGrpElemAverageTradedPrice); err != nil {
-		return err
-	} else if present {
-		m.AverageTradedPrice = fastcore.Decimal{Mant: mant, Exp: exp}
-		m.HasAverageTradedPrice = true
-	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintDefaultBit(r, pmBit, true, false, 0); err != nil {
-		return err
-	} else if present {
-		m.TotalNumOfTrades = v
-		m.HasTotalNumOfTrades = true
+	if !r.TryReadNull() {
+		dExp, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if dExp, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			dMant, ok := r.TryReadInt()
+			if !ok {
+				var err error
+				if dMant, err = r.ReadInt(); err != nil {
+					return err
+				}
+			}
+			var baseMant int64
+			var baseExp int32
+			if d.s_DepthSnapshotMDSshGrpElemTotalTradedValue.State == fastcore.Assigned {
+				baseMant, baseExp = d.s_DepthSnapshotMDSshGrpElemTotalTradedValue.Mant, d.s_DepthSnapshotMDSshGrpElemTotalTradedValue.Exp
+			} else {
+				var err error
+				if baseMant, baseExp, err = fastcore.ResolveDecimalDeltaBase(&d.s_DepthSnapshotMDSshGrpElemTotalTradedValue, false, 0, 0); err != nil {
+					return err
+				}
+			}
+			mant := baseMant + dMant
+			exp := baseExp + int32(dExp)
+			d.s_DepthSnapshotMDSshGrpElemTotalTradedValue.State, d.s_DepthSnapshotMDSshGrpElemTotalTradedValue.Mant, d.s_DepthSnapshotMDSshGrpElemTotalTradedValue.Exp = fastcore.Assigned, mant, exp
+			m.TotalTradedValue = fastcore.Decimal{Mant: mant, Exp: exp}
+			m.HasTotalTradedValue = true
+		}
 	}
+	if !r.TryReadNull() {
+		dExp, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if dExp, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			dMant, ok := r.TryReadInt()
+			if !ok {
+				var err error
+				if dMant, err = r.ReadInt(); err != nil {
+					return err
+				}
+			}
+			var baseMant int64
+			var baseExp int32
+			if d.s_DepthSnapshotMDSshGrpElemAverageTradedPrice.State == fastcore.Assigned {
+				baseMant, baseExp = d.s_DepthSnapshotMDSshGrpElemAverageTradedPrice.Mant, d.s_DepthSnapshotMDSshGrpElemAverageTradedPrice.Exp
+			} else {
+				var err error
+				if baseMant, baseExp, err = fastcore.ResolveDecimalDeltaBase(&d.s_DepthSnapshotMDSshGrpElemAverageTradedPrice, false, 0, 0); err != nil {
+					return err
+				}
+			}
+			mant := baseMant + dMant
+			exp := baseExp + int32(dExp)
+			d.s_DepthSnapshotMDSshGrpElemAverageTradedPrice.State, d.s_DepthSnapshotMDSshGrpElemAverageTradedPrice.Mant, d.s_DepthSnapshotMDSshGrpElemAverageTradedPrice.Exp = fastcore.Assigned, mant, exp
+			m.AverageTradedPrice = fastcore.Decimal{Mant: mant, Exp: exp}
+			m.HasAverageTradedPrice = true
+		}
+	}
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			m.TotalNumOfTrades = v
+			m.HasTotalNumOfTrades = true
+		}
+	}
+	pm <<= 1
 	return nil
 }
 
@@ -2276,39 +3967,20 @@ func (d *DepthSnapshotDecoder) Reset() {
 	d.s_DepthSnapshotMarketSegmentID.Reset()
 	d.s_DepthSnapshotSecurityID.Reset()
 	d.s_DepthSnapshotProductComplex.Reset()
-	d.s_DepthSnapshotSecurityStatus.Reset()
-	d.s_DepthSnapshotTESSecurityStatus.Reset()
 	d.s_DepthSnapshotLastUpdateTime.Reset()
 	d.s_DepthSnapshotTotalBuyQuantity.Reset()
 	d.s_DepthSnapshotTotalSellQuantity.Reset()
-	d.s_DepthSnapshotMDSshGrpLen.Reset()
-	d.s_DepthSnapshotMDSshGrpElemMDOriginType.Reset()
 	d.s_DepthSnapshotMDSshGrpElemMDEntryType.Reset()
 	d.s_DepthSnapshotMDSshGrpElemMDBookType.Reset()
 	d.s_DepthSnapshotMDSshGrpElemMDSubBookType.Reset()
-	d.s_DepthSnapshotMDSshGrpElemTrdType.Reset()
-	d.s_DepthSnapshotMDSshGrpElemTradingSessionID.Reset()
-	d.s_DepthSnapshotMDSshGrpElemTradingSessionSubID.Reset()
-	d.s_DepthSnapshotMDSshGrpElemTESTradSesStatus.Reset()
-	d.s_DepthSnapshotMDSshGrpElemSecurityTradingStatus.Reset()
-	d.s_DepthSnapshotMDSshGrpElemMarketCondition.Reset()
-	d.s_DepthSnapshotMDSshGrpElemFastMarketIndicator.Reset()
-	d.s_DepthSnapshotMDSshGrpElemSecurityTradingEvent.Reset()
-	d.s_DepthSnapshotMDSshGrpElemPotentialSecurityTradingEvent.Reset()
-	d.s_DepthSnapshotMDSshGrpElemSoldOutIndicator.Reset()
-	d.s_DepthSnapshotMDSshGrpElemTradeCondition.Reset()
-	d.s_DepthSnapshotMDSshGrpElemMultiLegReportingType.Reset()
-	d.s_DepthSnapshotMDSshGrpElemMultiLegPriceModel.Reset()
 	d.s_DepthSnapshotMDSshGrpElemQuoteCondition.Reset()
 	d.s_DepthSnapshotMDSshGrpElemMDEntryPx.Reset()
 	d.s_DepthSnapshotMDSshGrpElemMDEntrySize.Reset()
 	d.s_DepthSnapshotMDSshGrpElemNumberOfOrders.Reset()
 	d.s_DepthSnapshotMDSshGrpElemMDPriceLevel.Reset()
 	d.s_DepthSnapshotMDSshGrpElemMDEntryTime.Reset()
-	d.s_DepthSnapshotMDSshGrpElemNonDisclosedTradeVolume.Reset()
 	d.s_DepthSnapshotMDSshGrpElemTotalTradedValue.Reset()
 	d.s_DepthSnapshotMDSshGrpElemAverageTradedPrice.Reset()
-	d.s_DepthSnapshotMDSshGrpElemTotalNumOfTrades.Reset()
 }
 
 // isFASTMessage marks DepthSnapshot as a Message.
@@ -2365,7 +4037,6 @@ type IndexStatsDecoder struct {
 }
 
 func (d *IndexStatsDecoder) decodeIndexStats(r *fastcore.Reader, pm uint64, m *IndexStats) error {
-	var pmBit bool
 	m.HasMsgSeqNum = false
 	m.HasMarketSegmentID = false
 	m.HasIndexHigh = false
@@ -2380,95 +4051,433 @@ func (d *IndexStatsDecoder) decodeIndexStats(r *fastcore.Reader, pm uint64, m *I
 	m.HasCloseIndexFlag = false
 	m.MsgType = "I"
 
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, true, false, 0, &d.s_IndexStatsMsgSeqNum); err != nil {
-		return err
-	} else if present {
-		m.MsgSeqNum = v
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if null {
+			d.s_IndexStatsMsgSeqNum.State = fastcore.Empty
+		} else {
+			d.s_IndexStatsMsgSeqNum.State, d.s_IndexStatsMsgSeqNum.Val = fastcore.Assigned, v
+			m.MsgSeqNum = v
+			m.HasMsgSeqNum = true
+		}
+	} else if d.s_IndexStatsMsgSeqNum.State == fastcore.Assigned {
+		d.s_IndexStatsMsgSeqNum.Val = (d.s_IndexStatsMsgSeqNum.Val + 1) & 0xFFFFFFFF
+		m.MsgSeqNum = d.s_IndexStatsMsgSeqNum.Val
 		m.HasMsgSeqNum = true
+	} else if d.s_IndexStatsMsgSeqNum.State == fastcore.Undefined {
+		v, present, err := fastcore.ResolveUintAbsent(true, false, 0, &d.s_IndexStatsMsgSeqNum)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.MsgSeqNum = v
+			m.HasMsgSeqNum = true
+		}
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_IndexStatsSenderCompID); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_IndexStatsSenderCompID.State, d.s_IndexStatsSenderCompID.Val = fastcore.Assigned, v
 		m.SenderCompID = v
+	} else if d.s_IndexStatsSenderCompID.State == fastcore.Assigned {
+		m.SenderCompID = d.s_IndexStatsSenderCompID.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_IndexStatsSenderCompID)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.SenderCompID = v
+		}
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, true, false, 0, &d.s_IndexStatsMarketSegmentID); err != nil {
-		return err
-	} else if present {
-		m.MarketSegmentID = v
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if null {
+			d.s_IndexStatsMarketSegmentID.State = fastcore.Empty
+		} else {
+			d.s_IndexStatsMarketSegmentID.State, d.s_IndexStatsMarketSegmentID.Val = fastcore.Assigned, v
+			m.MarketSegmentID = v
+			m.HasMarketSegmentID = true
+		}
+	} else if d.s_IndexStatsMarketSegmentID.State == fastcore.Assigned {
+		m.MarketSegmentID = d.s_IndexStatsMarketSegmentID.Val
 		m.HasMarketSegmentID = true
+	} else if d.s_IndexStatsMarketSegmentID.State == fastcore.Undefined {
+		v, present, err := fastcore.ResolveUintAbsent(true, false, 0, &d.s_IndexStatsMarketSegmentID)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.MarketSegmentID = v
+			m.HasMarketSegmentID = true
+		}
 	}
-	if mant, exp, present, err := fastcore.DecodeDecimalDelta(r, true, false, 0, 0, &d.s_IndexStatsIndexHigh); err != nil {
-		return err
-	} else if present {
-		m.IndexHigh = fastcore.Decimal{Mant: mant, Exp: exp}
-		m.HasIndexHigh = true
-	}
-	if mant, exp, present, err := fastcore.DecodeDecimalDelta(r, true, false, 0, 0, &d.s_IndexStatsIndexLow); err != nil {
-		return err
-	} else if present {
-		m.IndexLow = fastcore.Decimal{Mant: mant, Exp: exp}
-		m.HasIndexLow = true
-	}
-	if mant, exp, present, err := fastcore.DecodeDecimalDelta(r, true, false, 0, 0, &d.s_IndexStatsIndexOpen); err != nil {
-		return err
-	} else if present {
-		m.IndexOpen = fastcore.Decimal{Mant: mant, Exp: exp}
-		m.HasIndexOpen = true
-	}
-	if mant, exp, present, err := fastcore.DecodeDecimalDelta(r, true, false, 0, 0, &d.s_IndexStatsIndexClose); err != nil {
-		return err
-	} else if present {
-		m.IndexClose = fastcore.Decimal{Mant: mant, Exp: exp}
-		m.HasIndexClose = true
-	}
-	if mant, exp, present, err := fastcore.DecodeDecimalDelta(r, true, false, 0, 0, &d.s_IndexStatsIndexValue); err != nil {
-		return err
-	} else if present {
-		m.IndexValue = fastcore.Decimal{Mant: mant, Exp: exp}
-		m.HasIndexValue = true
-	}
-	if mant, exp, present, err := fastcore.DecodeDecimalDelta(r, true, false, 0, 0, &d.s_IndexStatsIndexLifeHigh); err != nil {
-		return err
-	} else if present {
-		m.IndexLifeHigh = fastcore.Decimal{Mant: mant, Exp: exp}
-		m.HasIndexLifeHigh = true
-	}
-	if mant, exp, present, err := fastcore.DecodeDecimalDelta(r, true, false, 0, 0, &d.s_IndexStatsIndexLifeLow); err != nil {
-		return err
-	} else if present {
-		m.IndexLifeLow = fastcore.Decimal{Mant: mant, Exp: exp}
-		m.HasIndexLifeLow = true
-	}
-	if mant, exp, present, err := fastcore.DecodeDecimalDelta(r, true, false, 0, 0, &d.s_IndexStatsIndex52WeekHigh); err != nil {
-		return err
-	} else if present {
-		m.Index52WeekHigh = fastcore.Decimal{Mant: mant, Exp: exp}
-		m.HasIndex52WeekHigh = true
-	}
-	if mant, exp, present, err := fastcore.DecodeDecimalDelta(r, true, false, 0, 0, &d.s_IndexStatsIndex52WeekLow); err != nil {
-		return err
-	} else if present {
-		m.Index52WeekLow = fastcore.Decimal{Mant: mant, Exp: exp}
-		m.HasIndex52WeekLow = true
-	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, true, false, 0, &d.s_IndexStatsCloseIndexFlag); err != nil {
-		return err
-	} else if present {
-		m.CloseIndexFlag = IndexCloseFlag(v)
-		m.HasCloseIndexFlag = true
+	if !r.TryReadNull() {
+		dExp, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if dExp, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			dMant, ok := r.TryReadInt()
+			if !ok {
+				var err error
+				if dMant, err = r.ReadInt(); err != nil {
+					return err
+				}
+			}
+			var baseMant int64
+			var baseExp int32
+			if d.s_IndexStatsIndexHigh.State == fastcore.Assigned {
+				baseMant, baseExp = d.s_IndexStatsIndexHigh.Mant, d.s_IndexStatsIndexHigh.Exp
+			} else {
+				var err error
+				if baseMant, baseExp, err = fastcore.ResolveDecimalDeltaBase(&d.s_IndexStatsIndexHigh, false, 0, 0); err != nil {
+					return err
+				}
+			}
+			mant := baseMant + dMant
+			exp := baseExp + int32(dExp)
+			d.s_IndexStatsIndexHigh.State, d.s_IndexStatsIndexHigh.Mant, d.s_IndexStatsIndexHigh.Exp = fastcore.Assigned, mant, exp
+			m.IndexHigh = fastcore.Decimal{Mant: mant, Exp: exp}
+			m.HasIndexHigh = true
+		}
 	}
-	if v, present, err := fastcore.DecodeIntDelta(r, false, false, 0, &d.s_IndexStatsTransactTime); err != nil {
-		return err
-	} else if present {
-		m.TransactTime = fastcore.TimestampUTC(v, fastcore.UnitNanosecond)
+	if !r.TryReadNull() {
+		dExp, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if dExp, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			dMant, ok := r.TryReadInt()
+			if !ok {
+				var err error
+				if dMant, err = r.ReadInt(); err != nil {
+					return err
+				}
+			}
+			var baseMant int64
+			var baseExp int32
+			if d.s_IndexStatsIndexLow.State == fastcore.Assigned {
+				baseMant, baseExp = d.s_IndexStatsIndexLow.Mant, d.s_IndexStatsIndexLow.Exp
+			} else {
+				var err error
+				if baseMant, baseExp, err = fastcore.ResolveDecimalDeltaBase(&d.s_IndexStatsIndexLow, false, 0, 0); err != nil {
+					return err
+				}
+			}
+			mant := baseMant + dMant
+			exp := baseExp + int32(dExp)
+			d.s_IndexStatsIndexLow.State, d.s_IndexStatsIndexLow.Mant, d.s_IndexStatsIndexLow.Exp = fastcore.Assigned, mant, exp
+			m.IndexLow = fastcore.Decimal{Mant: mant, Exp: exp}
+			m.HasIndexLow = true
+		}
+	}
+	if !r.TryReadNull() {
+		dExp, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if dExp, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			dMant, ok := r.TryReadInt()
+			if !ok {
+				var err error
+				if dMant, err = r.ReadInt(); err != nil {
+					return err
+				}
+			}
+			var baseMant int64
+			var baseExp int32
+			if d.s_IndexStatsIndexOpen.State == fastcore.Assigned {
+				baseMant, baseExp = d.s_IndexStatsIndexOpen.Mant, d.s_IndexStatsIndexOpen.Exp
+			} else {
+				var err error
+				if baseMant, baseExp, err = fastcore.ResolveDecimalDeltaBase(&d.s_IndexStatsIndexOpen, false, 0, 0); err != nil {
+					return err
+				}
+			}
+			mant := baseMant + dMant
+			exp := baseExp + int32(dExp)
+			d.s_IndexStatsIndexOpen.State, d.s_IndexStatsIndexOpen.Mant, d.s_IndexStatsIndexOpen.Exp = fastcore.Assigned, mant, exp
+			m.IndexOpen = fastcore.Decimal{Mant: mant, Exp: exp}
+			m.HasIndexOpen = true
+		}
+	}
+	if !r.TryReadNull() {
+		dExp, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if dExp, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			dMant, ok := r.TryReadInt()
+			if !ok {
+				var err error
+				if dMant, err = r.ReadInt(); err != nil {
+					return err
+				}
+			}
+			var baseMant int64
+			var baseExp int32
+			if d.s_IndexStatsIndexClose.State == fastcore.Assigned {
+				baseMant, baseExp = d.s_IndexStatsIndexClose.Mant, d.s_IndexStatsIndexClose.Exp
+			} else {
+				var err error
+				if baseMant, baseExp, err = fastcore.ResolveDecimalDeltaBase(&d.s_IndexStatsIndexClose, false, 0, 0); err != nil {
+					return err
+				}
+			}
+			mant := baseMant + dMant
+			exp := baseExp + int32(dExp)
+			d.s_IndexStatsIndexClose.State, d.s_IndexStatsIndexClose.Mant, d.s_IndexStatsIndexClose.Exp = fastcore.Assigned, mant, exp
+			m.IndexClose = fastcore.Decimal{Mant: mant, Exp: exp}
+			m.HasIndexClose = true
+		}
+	}
+	if !r.TryReadNull() {
+		dExp, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if dExp, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			dMant, ok := r.TryReadInt()
+			if !ok {
+				var err error
+				if dMant, err = r.ReadInt(); err != nil {
+					return err
+				}
+			}
+			var baseMant int64
+			var baseExp int32
+			if d.s_IndexStatsIndexValue.State == fastcore.Assigned {
+				baseMant, baseExp = d.s_IndexStatsIndexValue.Mant, d.s_IndexStatsIndexValue.Exp
+			} else {
+				var err error
+				if baseMant, baseExp, err = fastcore.ResolveDecimalDeltaBase(&d.s_IndexStatsIndexValue, false, 0, 0); err != nil {
+					return err
+				}
+			}
+			mant := baseMant + dMant
+			exp := baseExp + int32(dExp)
+			d.s_IndexStatsIndexValue.State, d.s_IndexStatsIndexValue.Mant, d.s_IndexStatsIndexValue.Exp = fastcore.Assigned, mant, exp
+			m.IndexValue = fastcore.Decimal{Mant: mant, Exp: exp}
+			m.HasIndexValue = true
+		}
+	}
+	if !r.TryReadNull() {
+		dExp, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if dExp, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			dMant, ok := r.TryReadInt()
+			if !ok {
+				var err error
+				if dMant, err = r.ReadInt(); err != nil {
+					return err
+				}
+			}
+			var baseMant int64
+			var baseExp int32
+			if d.s_IndexStatsIndexLifeHigh.State == fastcore.Assigned {
+				baseMant, baseExp = d.s_IndexStatsIndexLifeHigh.Mant, d.s_IndexStatsIndexLifeHigh.Exp
+			} else {
+				var err error
+				if baseMant, baseExp, err = fastcore.ResolveDecimalDeltaBase(&d.s_IndexStatsIndexLifeHigh, false, 0, 0); err != nil {
+					return err
+				}
+			}
+			mant := baseMant + dMant
+			exp := baseExp + int32(dExp)
+			d.s_IndexStatsIndexLifeHigh.State, d.s_IndexStatsIndexLifeHigh.Mant, d.s_IndexStatsIndexLifeHigh.Exp = fastcore.Assigned, mant, exp
+			m.IndexLifeHigh = fastcore.Decimal{Mant: mant, Exp: exp}
+			m.HasIndexLifeHigh = true
+		}
+	}
+	if !r.TryReadNull() {
+		dExp, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if dExp, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			dMant, ok := r.TryReadInt()
+			if !ok {
+				var err error
+				if dMant, err = r.ReadInt(); err != nil {
+					return err
+				}
+			}
+			var baseMant int64
+			var baseExp int32
+			if d.s_IndexStatsIndexLifeLow.State == fastcore.Assigned {
+				baseMant, baseExp = d.s_IndexStatsIndexLifeLow.Mant, d.s_IndexStatsIndexLifeLow.Exp
+			} else {
+				var err error
+				if baseMant, baseExp, err = fastcore.ResolveDecimalDeltaBase(&d.s_IndexStatsIndexLifeLow, false, 0, 0); err != nil {
+					return err
+				}
+			}
+			mant := baseMant + dMant
+			exp := baseExp + int32(dExp)
+			d.s_IndexStatsIndexLifeLow.State, d.s_IndexStatsIndexLifeLow.Mant, d.s_IndexStatsIndexLifeLow.Exp = fastcore.Assigned, mant, exp
+			m.IndexLifeLow = fastcore.Decimal{Mant: mant, Exp: exp}
+			m.HasIndexLifeLow = true
+		}
+	}
+	if !r.TryReadNull() {
+		dExp, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if dExp, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			dMant, ok := r.TryReadInt()
+			if !ok {
+				var err error
+				if dMant, err = r.ReadInt(); err != nil {
+					return err
+				}
+			}
+			var baseMant int64
+			var baseExp int32
+			if d.s_IndexStatsIndex52WeekHigh.State == fastcore.Assigned {
+				baseMant, baseExp = d.s_IndexStatsIndex52WeekHigh.Mant, d.s_IndexStatsIndex52WeekHigh.Exp
+			} else {
+				var err error
+				if baseMant, baseExp, err = fastcore.ResolveDecimalDeltaBase(&d.s_IndexStatsIndex52WeekHigh, false, 0, 0); err != nil {
+					return err
+				}
+			}
+			mant := baseMant + dMant
+			exp := baseExp + int32(dExp)
+			d.s_IndexStatsIndex52WeekHigh.State, d.s_IndexStatsIndex52WeekHigh.Mant, d.s_IndexStatsIndex52WeekHigh.Exp = fastcore.Assigned, mant, exp
+			m.Index52WeekHigh = fastcore.Decimal{Mant: mant, Exp: exp}
+			m.HasIndex52WeekHigh = true
+		}
+	}
+	if !r.TryReadNull() {
+		dExp, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if dExp, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			dMant, ok := r.TryReadInt()
+			if !ok {
+				var err error
+				if dMant, err = r.ReadInt(); err != nil {
+					return err
+				}
+			}
+			var baseMant int64
+			var baseExp int32
+			if d.s_IndexStatsIndex52WeekLow.State == fastcore.Assigned {
+				baseMant, baseExp = d.s_IndexStatsIndex52WeekLow.Mant, d.s_IndexStatsIndex52WeekLow.Exp
+			} else {
+				var err error
+				if baseMant, baseExp, err = fastcore.ResolveDecimalDeltaBase(&d.s_IndexStatsIndex52WeekLow, false, 0, 0); err != nil {
+					return err
+				}
+			}
+			mant := baseMant + dMant
+			exp := baseExp + int32(dExp)
+			d.s_IndexStatsIndex52WeekLow.State, d.s_IndexStatsIndex52WeekLow.Mant, d.s_IndexStatsIndex52WeekLow.Exp = fastcore.Assigned, mant, exp
+			m.Index52WeekLow = fastcore.Decimal{Mant: mant, Exp: exp}
+			m.HasIndex52WeekLow = true
+		}
+	}
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if null {
+			d.s_IndexStatsCloseIndexFlag.State = fastcore.Empty
+		} else {
+			d.s_IndexStatsCloseIndexFlag.State, d.s_IndexStatsCloseIndexFlag.Val = fastcore.Assigned, v
+			m.CloseIndexFlag = IndexCloseFlag(v)
+			m.HasCloseIndexFlag = true
+		}
+	} else if d.s_IndexStatsCloseIndexFlag.State == fastcore.Assigned {
+		m.CloseIndexFlag = IndexCloseFlag(d.s_IndexStatsCloseIndexFlag.Val)
+		m.HasCloseIndexFlag = true
+	} else if d.s_IndexStatsCloseIndexFlag.State == fastcore.Undefined {
+		v, present, err := fastcore.ResolveUintAbsent(true, false, 0, &d.s_IndexStatsCloseIndexFlag)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.CloseIndexFlag = IndexCloseFlag(v)
+			m.HasCloseIndexFlag = true
+		}
+	}
+	pm <<= 1
+	{
+		dv, ok := r.TryReadInt()
+		if !ok {
+			var err error
+			if dv, err = r.ReadInt(); err != nil {
+				return err
+			}
+		}
+		var base int64
+		if d.s_IndexStatsTransactTime.State == fastcore.Assigned {
+			base = d.s_IndexStatsTransactTime.Val
+		} else {
+			var err error
+			if base, err = fastcore.ResolveIntDeltaBase(&d.s_IndexStatsTransactTime, false, 0); err != nil {
+				return err
+			}
+		}
+		v := base + dv
+		d.s_IndexStatsTransactTime.State, d.s_IndexStatsTransactTime.Val = fastcore.Assigned, v
+		m.TransactTime = time.Unix(0, v).UTC()
 	}
 	return nil
 }
@@ -2543,7 +4552,6 @@ type TopOfBookImpliedDecoder struct {
 	s_TopOfBookImpliedMsgSeqNum                  fastcore.UintSlot
 	s_TopOfBookImpliedSenderCompID               fastcore.UintSlot
 	s_TopOfBookImpliedMarketSegmentID            fastcore.UintSlot
-	s_TopOfBookImpliedMDIncGrpLen                fastcore.UintSlot
 	s_TopOfBookImpliedMDIncGrpElemMDUpdateAction fastcore.UintSlot
 	s_TopOfBookImpliedMDIncGrpElemMDEntryType    fastcore.UintSlot
 	s_TopOfBookImpliedMDIncGrpElemMDSubBookType  fastcore.UintSlot
@@ -2555,42 +4563,90 @@ type TopOfBookImpliedDecoder struct {
 }
 
 func (d *TopOfBookImpliedDecoder) decodeTopOfBookImplied(r *fastcore.Reader, pm uint64, m *TopOfBookImplied) error {
-	var pmBit bool
 	m.MsgType = "X"
 
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, false, false, 0, &d.s_TopOfBookImpliedMsgSeqNum); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_TopOfBookImpliedMsgSeqNum.State, d.s_TopOfBookImpliedMsgSeqNum.Val = fastcore.Assigned, v
 		m.MsgSeqNum = v
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_TopOfBookImpliedSenderCompID); err != nil {
-		return err
-	} else if present {
-		m.SenderCompID = v
-	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_TopOfBookImpliedMarketSegmentID); err != nil {
-		return err
-	} else if present {
-		m.MarketSegmentID = v
-	}
-	{
-		n, present, err := fastcore.DecodeUintNone(r, false)
+	} else if d.s_TopOfBookImpliedMsgSeqNum.State == fastcore.Assigned {
+		d.s_TopOfBookImpliedMsgSeqNum.Val = (d.s_TopOfBookImpliedMsgSeqNum.Val + 1) & 0xFFFFFFFF
+		m.MsgSeqNum = d.s_TopOfBookImpliedMsgSeqNum.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_TopOfBookImpliedMsgSeqNum)
 		if err != nil {
 			return err
 		}
 		if present {
-			// A length field comes off the wire unvalidated, and it is wide
-			// enough (uInt32/uInt64) to name a slice no machine can hold.
-			// Every element costs at least one byte to encode, so a length
-			// past the end of the frame is provably corrupt — reject it
-			// before allocating, or a single damaged datagram takes the
-			// process down with an unrecoverable out-of-memory.
+			m.MsgSeqNum = v
+		}
+	}
+	pm <<= 1
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_TopOfBookImpliedSenderCompID.State, d.s_TopOfBookImpliedSenderCompID.Val = fastcore.Assigned, v
+		m.SenderCompID = v
+	} else if d.s_TopOfBookImpliedSenderCompID.State == fastcore.Assigned {
+		m.SenderCompID = d.s_TopOfBookImpliedSenderCompID.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_TopOfBookImpliedSenderCompID)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.SenderCompID = v
+		}
+	}
+	pm <<= 1
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_TopOfBookImpliedMarketSegmentID.State, d.s_TopOfBookImpliedMarketSegmentID.Val = fastcore.Assigned, v
+		m.MarketSegmentID = v
+	} else if d.s_TopOfBookImpliedMarketSegmentID.State == fastcore.Assigned {
+		m.MarketSegmentID = d.s_TopOfBookImpliedMarketSegmentID.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_TopOfBookImpliedMarketSegmentID)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.MarketSegmentID = v
+		}
+	}
+	pm <<= 1
+	{
+		var n uint64
+		var present bool
+		{
+			v, ok := r.TryReadUint()
+			if !ok {
+				var err error
+				if v, err = r.ReadUint(); err != nil {
+					return err
+				}
+			}
+			n = v
+			present = true
+		}
+		if present {
 			if n > uint64(r.Remaining()) {
 				return fmt.Errorf("fast: sequence MDIncGrp length %d exceeds %d remaining bytes", n, r.Remaining())
 			}
@@ -2618,71 +4674,226 @@ func (d *TopOfBookImpliedDecoder) decodeTopOfBookImpliedMDIncGrpElem(r *fastcore
 			return err
 		}
 	}
-	var pmBit bool
 	m.HasMDEntryPx = false
 	m.HasMDEntrySize = false
 	m.HasMDEntryTime = false
 	m.HasQuoteCondition = false
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_TopOfBookImpliedMDIncGrpElemMDUpdateAction); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_TopOfBookImpliedMDIncGrpElemMDUpdateAction.State, d.s_TopOfBookImpliedMDIncGrpElemMDUpdateAction.Val = fastcore.Assigned, v
 		m.MDUpdateAction = MDUpdateAction(v)
+	} else if d.s_TopOfBookImpliedMDIncGrpElemMDUpdateAction.State == fastcore.Assigned {
+		m.MDUpdateAction = MDUpdateAction(d.s_TopOfBookImpliedMDIncGrpElemMDUpdateAction.Val)
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_TopOfBookImpliedMDIncGrpElemMDUpdateAction)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.MDUpdateAction = MDUpdateAction(v)
+		}
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_TopOfBookImpliedMDIncGrpElemMDEntryType); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_TopOfBookImpliedMDIncGrpElemMDEntryType.State, d.s_TopOfBookImpliedMDIncGrpElemMDEntryType.Val = fastcore.Assigned, v
 		m.MDEntryType = MDEntryType(v)
+	} else if d.s_TopOfBookImpliedMDIncGrpElemMDEntryType.State == fastcore.Assigned {
+		m.MDEntryType = MDEntryType(d.s_TopOfBookImpliedMDIncGrpElemMDEntryType.Val)
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_TopOfBookImpliedMDIncGrpElemMDEntryType)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.MDEntryType = MDEntryType(v)
+		}
 	}
+	pm <<= 1
 	m.MDBookType = MDBookType(0)
 
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_TopOfBookImpliedMDIncGrpElemMDSubBookType); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_TopOfBookImpliedMDIncGrpElemMDSubBookType.State, d.s_TopOfBookImpliedMDIncGrpElemMDSubBookType.Val = fastcore.Assigned, v
 		m.MDSubBookType = MDSubBookType(v)
+	} else if d.s_TopOfBookImpliedMDIncGrpElemMDSubBookType.State == fastcore.Assigned {
+		m.MDSubBookType = MDSubBookType(d.s_TopOfBookImpliedMDIncGrpElemMDSubBookType.Val)
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_TopOfBookImpliedMDIncGrpElemMDSubBookType)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.MDSubBookType = MDSubBookType(v)
+		}
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeIntCopyBit(r, pmBit, false, false, 0, &d.s_TopOfBookImpliedMDIncGrpElemSecurityID); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadInt()
+		if !ok {
+			var err error
+			if v, err = r.ReadInt(); err != nil {
+				return err
+			}
+		}
+		d.s_TopOfBookImpliedMDIncGrpElemSecurityID.State, d.s_TopOfBookImpliedMDIncGrpElemSecurityID.Val = fastcore.Assigned, v
 		m.SecurityID = v
+	} else if d.s_TopOfBookImpliedMDIncGrpElemSecurityID.State == fastcore.Assigned {
+		m.SecurityID = d.s_TopOfBookImpliedMDIncGrpElemSecurityID.Val
+	} else {
+		v, present, err := fastcore.ResolveIntAbsent(false, false, 0, &d.s_TopOfBookImpliedMDIncGrpElemSecurityID)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.SecurityID = v
+		}
 	}
+	pm <<= 1
 	m.SecurityIDSource = "M"
 
-	if mant, exp, present, err := fastcore.DecodeDecimalDelta(r, true, false, 0, 0, &d.s_TopOfBookImpliedMDIncGrpElemMDEntryPx); err != nil {
-		return err
-	} else if present {
-		m.MDEntryPx = fastcore.Decimal{Mant: mant, Exp: exp}
-		m.HasMDEntryPx = true
+	if !r.TryReadNull() {
+		dExp, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if dExp, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			dMant, ok := r.TryReadInt()
+			if !ok {
+				var err error
+				if dMant, err = r.ReadInt(); err != nil {
+					return err
+				}
+			}
+			var baseMant int64
+			var baseExp int32
+			if d.s_TopOfBookImpliedMDIncGrpElemMDEntryPx.State == fastcore.Assigned {
+				baseMant, baseExp = d.s_TopOfBookImpliedMDIncGrpElemMDEntryPx.Mant, d.s_TopOfBookImpliedMDIncGrpElemMDEntryPx.Exp
+			} else {
+				var err error
+				if baseMant, baseExp, err = fastcore.ResolveDecimalDeltaBase(&d.s_TopOfBookImpliedMDIncGrpElemMDEntryPx, false, 0, 0); err != nil {
+					return err
+				}
+			}
+			mant := baseMant + dMant
+			exp := baseExp + int32(dExp)
+			d.s_TopOfBookImpliedMDIncGrpElemMDEntryPx.State, d.s_TopOfBookImpliedMDIncGrpElemMDEntryPx.Mant, d.s_TopOfBookImpliedMDIncGrpElemMDEntryPx.Exp = fastcore.Assigned, mant, exp
+			m.MDEntryPx = fastcore.Decimal{Mant: mant, Exp: exp}
+			m.HasMDEntryPx = true
+		}
 	}
-	if mant, exp, present, err := fastcore.DecodeDecimalDelta(r, true, false, 0, 0, &d.s_TopOfBookImpliedMDIncGrpElemMDEntrySize); err != nil {
-		return err
-	} else if present {
-		m.MDEntrySize = fastcore.Decimal{Mant: mant, Exp: exp}
-		m.HasMDEntrySize = true
+	if !r.TryReadNull() {
+		dExp, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if dExp, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			dMant, ok := r.TryReadInt()
+			if !ok {
+				var err error
+				if dMant, err = r.ReadInt(); err != nil {
+					return err
+				}
+			}
+			var baseMant int64
+			var baseExp int32
+			if d.s_TopOfBookImpliedMDIncGrpElemMDEntrySize.State == fastcore.Assigned {
+				baseMant, baseExp = d.s_TopOfBookImpliedMDIncGrpElemMDEntrySize.Mant, d.s_TopOfBookImpliedMDIncGrpElemMDEntrySize.Exp
+			} else {
+				var err error
+				if baseMant, baseExp, err = fastcore.ResolveDecimalDeltaBase(&d.s_TopOfBookImpliedMDIncGrpElemMDEntrySize, false, 0, 0); err != nil {
+					return err
+				}
+			}
+			mant := baseMant + dMant
+			exp := baseExp + int32(dExp)
+			d.s_TopOfBookImpliedMDIncGrpElemMDEntrySize.State, d.s_TopOfBookImpliedMDIncGrpElemMDEntrySize.Mant, d.s_TopOfBookImpliedMDIncGrpElemMDEntrySize.Exp = fastcore.Assigned, mant, exp
+			m.MDEntrySize = fastcore.Decimal{Mant: mant, Exp: exp}
+			m.HasMDEntrySize = true
+		}
 	}
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeIntCopyBit(r, pmBit, true, false, 0, &d.s_TopOfBookImpliedMDIncGrpElemMDEntryTime); err != nil {
-		return err
-	} else if present {
-		m.MDEntryTime = fastcore.TimestampUTC(v, fastcore.UnitNanosecond)
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if null {
+			d.s_TopOfBookImpliedMDIncGrpElemMDEntryTime.State = fastcore.Empty
+		} else {
+			d.s_TopOfBookImpliedMDIncGrpElemMDEntryTime.State, d.s_TopOfBookImpliedMDIncGrpElemMDEntryTime.Val = fastcore.Assigned, v
+			m.MDEntryTime = time.Unix(0, v).UTC()
+			m.HasMDEntryTime = true
+		}
+	} else if d.s_TopOfBookImpliedMDIncGrpElemMDEntryTime.State == fastcore.Assigned {
+		m.MDEntryTime = time.Unix(0, d.s_TopOfBookImpliedMDIncGrpElemMDEntryTime.Val).UTC()
 		m.HasMDEntryTime = true
+	} else if d.s_TopOfBookImpliedMDIncGrpElemMDEntryTime.State == fastcore.Undefined {
+		v, present, err := fastcore.ResolveIntAbsent(true, false, 0, &d.s_TopOfBookImpliedMDIncGrpElemMDEntryTime)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.MDEntryTime = time.Unix(0, v).UTC()
+			m.HasMDEntryTime = true
+		}
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, true, false, 0, &d.s_TopOfBookImpliedMDIncGrpElemQuoteCondition); err != nil {
-		return err
-	} else if present {
-		m.QuoteCondition = QuoteCondition(v)
+	if pm >= 1<<63 {
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if null {
+			d.s_TopOfBookImpliedMDIncGrpElemQuoteCondition.State = fastcore.Empty
+		} else {
+			d.s_TopOfBookImpliedMDIncGrpElemQuoteCondition.State, d.s_TopOfBookImpliedMDIncGrpElemQuoteCondition.Val = fastcore.Assigned, v
+			m.QuoteCondition = QuoteCondition(v)
+			m.HasQuoteCondition = true
+		}
+	} else if d.s_TopOfBookImpliedMDIncGrpElemQuoteCondition.State == fastcore.Assigned {
+		m.QuoteCondition = QuoteCondition(d.s_TopOfBookImpliedMDIncGrpElemQuoteCondition.Val)
 		m.HasQuoteCondition = true
+	} else if d.s_TopOfBookImpliedMDIncGrpElemQuoteCondition.State == fastcore.Undefined {
+		v, present, err := fastcore.ResolveUintAbsent(true, false, 0, &d.s_TopOfBookImpliedMDIncGrpElemQuoteCondition)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.QuoteCondition = QuoteCondition(v)
+			m.HasQuoteCondition = true
+		}
 	}
+	pm <<= 1
 	return nil
 }
 
@@ -2707,7 +4918,6 @@ func (d *TopOfBookImpliedDecoder) Reset() {
 	d.s_TopOfBookImpliedMsgSeqNum.Reset()
 	d.s_TopOfBookImpliedSenderCompID.Reset()
 	d.s_TopOfBookImpliedMarketSegmentID.Reset()
-	d.s_TopOfBookImpliedMDIncGrpLen.Reset()
 	d.s_TopOfBookImpliedMDIncGrpElemMDUpdateAction.Reset()
 	d.s_TopOfBookImpliedMDIncGrpElemMDEntryType.Reset()
 	d.s_TopOfBookImpliedMDIncGrpElemMDSubBookType.Reset()
@@ -2756,98 +4966,177 @@ type FlexibleInstrumentUpdate struct {
 type FlexibleInstrumentUpdateDecoder struct {
 	s_FlexibleInstrumentUpdateMsgSeqNum                           fastcore.UintSlot
 	s_FlexibleInstrumentUpdateSenderCompID                        fastcore.UintSlot
-	s_FlexibleInstrumentUpdateSecurityID                          fastcore.IntSlot
-	s_FlexibleInstrumentUpdateSecurityDesc                        fastcore.BytesSlot
-	s_FlexibleInstrumentUpdateSecurityType                        fastcore.UintSlot
-	s_FlexibleInstrumentUpdateProductComplex                      fastcore.UintSlot
-	s_FlexibleInstrumentUpdateMaturityDate                        fastcore.UintSlot
-	s_FlexibleInstrumentUpdateStrikePrice                         fastcore.DecimalSlot
-	s_FlexibleInstrumentUpdatePutOrCall                           fastcore.UintSlot
-	s_FlexibleInstrumentUpdateOptAttribute                        fastcore.UintSlot
-	s_FlexibleInstrumentUpdateExerciseStyle                       fastcore.UintSlot
-	s_FlexibleInstrumentUpdateSettlMethod                         fastcore.UintSlot
-	s_FlexibleInstrumentUpdateTransactTime                        fastcore.IntSlot
 	s_FlexibleInstrumentUpdateMarketSegmentGrpElemMarketSegmentID fastcore.UintSlot
 }
 
 func (d *FlexibleInstrumentUpdateDecoder) decodeFlexibleInstrumentUpdate(r *fastcore.Reader, pm uint64, m *FlexibleInstrumentUpdate) error {
-	var pmBit bool
 	m.HasStrikePrice = false
 	m.HasPutOrCall = false
 	m.HasOptAttribute = false
 	m.HasExerciseStyle = false
 	m.MsgType = "BP"
 
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, false, false, 0, &d.s_FlexibleInstrumentUpdateMsgSeqNum); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_FlexibleInstrumentUpdateMsgSeqNum.State, d.s_FlexibleInstrumentUpdateMsgSeqNum.Val = fastcore.Assigned, v
 		m.MsgSeqNum = v
+	} else if d.s_FlexibleInstrumentUpdateMsgSeqNum.State == fastcore.Assigned {
+		d.s_FlexibleInstrumentUpdateMsgSeqNum.Val = (d.s_FlexibleInstrumentUpdateMsgSeqNum.Val + 1) & 0xFFFFFFFF
+		m.MsgSeqNum = d.s_FlexibleInstrumentUpdateMsgSeqNum.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_FlexibleInstrumentUpdateMsgSeqNum)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.MsgSeqNum = v
+		}
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_FlexibleInstrumentUpdateSenderCompID); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_FlexibleInstrumentUpdateSenderCompID.State, d.s_FlexibleInstrumentUpdateSenderCompID.Val = fastcore.Assigned, v
 		m.SenderCompID = v
+	} else if d.s_FlexibleInstrumentUpdateSenderCompID.State == fastcore.Assigned {
+		m.SenderCompID = d.s_FlexibleInstrumentUpdateSenderCompID.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_FlexibleInstrumentUpdateSenderCompID)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.SenderCompID = v
+		}
 	}
+	pm <<= 1
 	m.SecurityUpdateAction = "A"
 
-	if v, present, err := fastcore.DecodeIntNone(r, false); err != nil {
-		return err
-	} else if present {
+	{
+		v, ok := r.TryReadInt()
+		if !ok {
+			var err error
+			if v, err = r.ReadInt(); err != nil {
+				return err
+			}
+		}
 		m.SecurityID = v
 	}
 	m.SecurityIDSource = "M"
 
-	if v, present, err := fastcore.DecodeBytesBit(r, false, fastcore.OpNone, fastcore.ASCIIKind, false, false, nil, &d.s_FlexibleInstrumentUpdateSecurityDesc); err != nil {
+	if v, present, err := fastcore.DecodeBytesBit(r, false, fastcore.OpNone, fastcore.ASCIIKind, false, false, nil, nil); err != nil {
 		return err
 	} else if present {
 		m.SecurityDesc = string(v)
 	}
-	if v, present, err := fastcore.DecodeUintNone(r, false); err != nil {
-		return err
-	} else if present {
+	{
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
 		m.SecurityType = SecurityType(v)
 	}
-	if v, present, err := fastcore.DecodeUintNone(r, false); err != nil {
-		return err
-	} else if present {
+	{
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
 		m.ProductComplex = ProductComplex(v)
 	}
-	if v, present, err := fastcore.DecodeUintNone(r, false); err != nil {
-		return err
-	} else if present {
+	{
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
 		m.MaturityDate = v
 	}
-	if v, present, err := fastcore.DecodeDecimalBit(r, false, fastcore.OpNone, true, false, fastcore.Decimal{Mant: 0, Exp: 0}, &d.s_FlexibleInstrumentUpdateStrikePrice); err != nil {
-		return err
-	} else if present {
-		m.StrikePrice = v
-		m.HasStrikePrice = true
+	if !r.TryReadNull() {
+		exp, null, ok := r.TryReadNullableInt()
+		if !ok {
+			var err error
+			if exp, null, err = r.ReadNullableInt(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			mant, ok := r.TryReadInt()
+			if !ok {
+				var err error
+				if mant, err = r.ReadInt(); err != nil {
+					return err
+				}
+			}
+			m.StrikePrice = fastcore.Decimal{Mant: mant, Exp: int32(exp)}
+			m.HasStrikePrice = true
+		}
 	}
-	if v, present, err := fastcore.DecodeUintNone(r, true); err != nil {
-		return err
-	} else if present {
-		m.PutOrCall = PutOrCall(v)
-		m.HasPutOrCall = true
+	{
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			m.PutOrCall = PutOrCall(v)
+			m.HasPutOrCall = true
+		}
 	}
-	if v, present, err := fastcore.DecodeUintNone(r, true); err != nil {
-		return err
-	} else if present {
-		m.OptAttribute = v
-		m.HasOptAttribute = true
+	{
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			m.OptAttribute = v
+			m.HasOptAttribute = true
+		}
 	}
-	if v, present, err := fastcore.DecodeUintNone(r, true); err != nil {
-		return err
-	} else if present {
-		m.ExerciseStyle = ExerciseStyle(v)
-		m.HasExerciseStyle = true
+	{
+		v, null, ok := r.TryReadNullableUint()
+		if !ok {
+			var err error
+			if v, null, err = r.ReadNullableUint(); err != nil {
+				return err
+			}
+		}
+		if !null {
+			m.ExerciseStyle = ExerciseStyle(v)
+			m.HasExerciseStyle = true
+		}
 	}
-	if v, present, err := fastcore.DecodeUintNone(r, false); err != nil {
-		return err
-	} else if present {
+	{
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
 		m.SettlMethod = SettlMethod(v)
 	}
 	{
@@ -2868,10 +5157,15 @@ func (d *FlexibleInstrumentUpdateDecoder) decodeFlexibleInstrumentUpdate(r *fast
 			m.MarketSegmentGrp = m.MarketSegmentGrp[:0]
 		}
 	}
-	if v, present, err := fastcore.DecodeIntNone(r, false); err != nil {
-		return err
-	} else if present {
-		m.TransactTime = fastcore.TimestampUTC(v, fastcore.UnitNanosecond)
+	{
+		v, ok := r.TryReadInt()
+		if !ok {
+			var err error
+			if v, err = r.ReadInt(); err != nil {
+				return err
+			}
+		}
+		m.TransactTime = time.Unix(0, v).UTC()
 	}
 	return nil
 }
@@ -2883,14 +5177,28 @@ func (d *FlexibleInstrumentUpdateDecoder) decodeFlexibleInstrumentUpdateMarketSe
 			return err
 		}
 	}
-	var pmBit bool
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_FlexibleInstrumentUpdateMarketSegmentGrpElemMarketSegmentID); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_FlexibleInstrumentUpdateMarketSegmentGrpElemMarketSegmentID.State, d.s_FlexibleInstrumentUpdateMarketSegmentGrpElemMarketSegmentID.Val = fastcore.Assigned, v
 		m.MarketSegmentID = v
+	} else if d.s_FlexibleInstrumentUpdateMarketSegmentGrpElemMarketSegmentID.State == fastcore.Assigned {
+		m.MarketSegmentID = d.s_FlexibleInstrumentUpdateMarketSegmentGrpElemMarketSegmentID.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_FlexibleInstrumentUpdateMarketSegmentGrpElemMarketSegmentID)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.MarketSegmentID = v
+		}
 	}
+	pm <<= 1
 	return nil
 }
 
@@ -2914,17 +5222,6 @@ func (d *FlexibleInstrumentUpdateDecoder) Decode(r *fastcore.Reader, m *Flexible
 func (d *FlexibleInstrumentUpdateDecoder) Reset() {
 	d.s_FlexibleInstrumentUpdateMsgSeqNum.Reset()
 	d.s_FlexibleInstrumentUpdateSenderCompID.Reset()
-	d.s_FlexibleInstrumentUpdateSecurityID.Reset()
-	d.s_FlexibleInstrumentUpdateSecurityDesc.Reset()
-	d.s_FlexibleInstrumentUpdateSecurityType.Reset()
-	d.s_FlexibleInstrumentUpdateProductComplex.Reset()
-	d.s_FlexibleInstrumentUpdateMaturityDate.Reset()
-	d.s_FlexibleInstrumentUpdateStrikePrice.Reset()
-	d.s_FlexibleInstrumentUpdatePutOrCall.Reset()
-	d.s_FlexibleInstrumentUpdateOptAttribute.Reset()
-	d.s_FlexibleInstrumentUpdateExerciseStyle.Reset()
-	d.s_FlexibleInstrumentUpdateSettlMethod.Reset()
-	d.s_FlexibleInstrumentUpdateTransactTime.Reset()
 	d.s_FlexibleInstrumentUpdateMarketSegmentGrpElemMarketSegmentID.Reset()
 }
 
@@ -3374,12 +5671,26 @@ func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
 			return nil, err
 		}
 	}
-	tidBit := pm >= 1<<63
-	pm <<= 1
-	tid, _, err := fastcore.DecodeUintCopyBit(r, tidBit, false, false, 0, &rt.tidSlot)
-	if err != nil {
-		return nil, err
+	var tid uint64
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return nil, err
+			}
+		}
+		rt.tidSlot.State, rt.tidSlot.Val = fastcore.Assigned, v
+		tid = v
+	} else if rt.tidSlot.State == fastcore.Assigned {
+		tid = rt.tidSlot.Val
+	} else {
+		var err error
+		if tid, _, err = fastcore.ResolveUintAbsent(false, false, 0, &rt.tidSlot); err != nil {
+			return nil, err
+		}
 	}
+	pm <<= 1
 	if rt.ResetID != 0 && tid == uint64(rt.ResetID) {
 		rt.Reset()
 		return nil, nil

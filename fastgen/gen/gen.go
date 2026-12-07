@@ -278,15 +278,48 @@ func (g *generator) renderStructs(w *strings.Builder, name string, instrs []ast.
 func (g *generator) renderMethod(slotPrefix string, instrs []ast.Instruction, topLevel bool, pmMode int, bufName string) error {
 	steps := make([]string, 0, len(instrs))
 	var nested []func() error
-	for _, in := range instrs {
-		step, sub, err := g.step(slotPrefix, in, pmMode)
+	usesPMBit := false
+	for i := 0; i < len(instrs); {
+		if pmMode == pmapUint64 && isOptionalDefaultNoInit(instrs[i]) {
+			j := i + 1
+			for j < len(instrs) && isOptionalDefaultNoInit(instrs[j]) {
+				j++
+			}
+			if k := j - i; k >= 3 {
+				var grp strings.Builder
+				fmt.Fprintf(&grp, "if pm>>%d != 0 {\n", 64-k)
+				for idx := i; idx < j; idx++ {
+					step, sub, err := g.step(slotPrefix, instrs[idx], pmMode)
+					if err != nil {
+						return err
+					}
+					if strings.Contains(step, "pmBit =") {
+						usesPMBit = true
+					}
+					grp.WriteString(step)
+					grp.WriteString("\n")
+					if sub != nil {
+						nested = append(nested, sub)
+					}
+				}
+				fmt.Fprintf(&grp, "} else {\npm <<= %d\n}", k)
+				steps = append(steps, grp.String())
+				i = j
+				continue
+			}
+		}
+		step, sub, err := g.step(slotPrefix, instrs[i], pmMode)
 		if err != nil {
 			return err
+		}
+		if strings.Contains(step, "pmBit =") {
+			usesPMBit = true
 		}
 		steps = append(steps, step)
 		if sub != nil {
 			nested = append(nested, sub)
 		}
+		i++
 	}
 
 	resets := optionalHasFields(instrs)
@@ -297,14 +330,16 @@ func (g *generator) renderMethod(slotPrefix string, instrs []ast.Instruction, to
 		err = codeTemplates.ExecuteTemplate(&body, "methodTop", struct {
 			Recv, Name, Struct string
 			PMAPMode           int
+			UsesPMBit          bool
 			Resets, Steps      []string
-		}{Recv: g.topDecoder, Name: "decode" + slotPrefix, Struct: slotPrefix, PMAPMode: pmMode, Resets: resets, Steps: steps})
+		}{Recv: g.topDecoder, Name: "decode" + slotPrefix, Struct: slotPrefix, PMAPMode: pmMode, UsesPMBit: usesPMBit, Resets: resets, Steps: steps})
 	} else {
 		err = codeTemplates.ExecuteTemplate(&body, "methodNested", struct {
 			Recv, Name, Struct, Buf string
 			PMAPMode                int
+			UsesPMBit               bool
 			Resets, Steps           []string
-		}{Recv: g.topDecoder, Name: "decode" + slotPrefix, Struct: slotPrefix, Buf: bufName, PMAPMode: pmMode, Resets: resets, Steps: steps})
+		}{Recv: g.topDecoder, Name: "decode" + slotPrefix, Struct: slotPrefix, Buf: bufName, PMAPMode: pmMode, UsesPMBit: usesPMBit, Resets: resets, Steps: steps})
 	}
 	if err != nil {
 		return err
@@ -448,14 +483,26 @@ func (g *generator) sequenceStep(slotPrefix string, s *ast.Sequence, pmMode int)
 		}{Field: sname, Elem: elem, Len: initExpr, Optional: s.Presence == ast.Optional, UsePMAP64: pmMode == pmapUint64})
 		return out, func() error { return g.nestedMethod(elem, s.Instructions) }, err
 	}
-	lenSlot := g.addSlot(slotPrefix+sname+"Len", lenField)
-	hasInit, initExpr, err := intInitial(lenField)
+	var lenSlot string
+	if opUsesSlot(lenField.Op.Kind) {
+		lenSlot = g.addSlot(slotPrefix+sname+"Len", lenField)
+	}
+	hasInit, initExpr, err := uintInitial(lenField)
 	if err != nil {
 		return "", nil, err
 	}
 	// The rendered sequence rejects an out-of-range length with a formatted
 	// error.
 	g.imports["fmt"] = true
+	if pmMode != pmapFull {
+		decodeLen := emitInlineUint(lenField.Op.Kind, lenField.Type, s.Presence == ast.Optional, hasInit, initExpr, lenSlot, func(v string) string {
+			return fmt.Sprintf("n = %s\npresent = true", v)
+		})
+		out, err := render("sequenceInline", struct {
+			Field, Elem, DecodeLen string
+		}{Field: sname, Elem: elem, DecodeLen: decodeLen})
+		return out, func() error { return g.nestedMethod(elem, s.Instructions) }, err
+	}
 	call, popPMAP := uintDecodeCall(lenField.Op.Kind, lenField.Type, s.Presence == ast.Optional, hasInit, initExpr, lenSlot, pmMode)
 	out, err := render("sequence", struct {
 		Field, Elem, Call string
@@ -481,17 +528,32 @@ func (g *generator) fieldStep(slotPrefix string, f *ast.Field, pmMode int) (stri
 			}
 			assign := initExpr
 			if f.Type == ast.Timestamp {
-				assign = fmt.Sprintf("fastcore.TimestampUTC(%s, %s)", initExpr, unitExpr(f.Unit))
+				assign = timestampExpr(initExpr, f.Unit)
 			}
 			return render("fieldConstant", struct {
 				Field, Assign       string
 				Optional, UsePMAP64 bool
 			}{Field: fname, Assign: assign, Optional: optional, UsePMAP64: pmMode == pmapUint64})
 		}
-		slot := g.addSlot(slotPrefix+fname, f)
+		var slot string
+		if opUsesSlot(f.Op.Kind) {
+			slot = g.addSlot(slotPrefix+fname, f)
+		}
 		hasInit, initExpr, err := intInitial(f)
 		if err != nil {
 			return "", err
+		}
+		if pmMode != pmapFull {
+			return emitInlineInt(f.Op.Kind, f.Type, optional, hasInit, initExpr, slot, func(v string) string {
+				rhs := v
+				if f.Type == ast.Timestamp {
+					rhs = timestampExpr(v, f.Unit)
+				}
+				if optional {
+					return fmt.Sprintf("m.%s = %s\nm.Has%s = true", fname, rhs, fname)
+				}
+				return fmt.Sprintf("m.%s = %s", fname, rhs)
+			}), nil
 		}
 		call, popPMAP := intDecodeCall(f.Op.Kind, widthExpr(f.Type), optional, hasInit, initExpr, slot, pmMode)
 		return render("fieldInt", struct {
@@ -505,35 +567,40 @@ func (g *generator) fieldStep(slotPrefix string, f *ast.Field, pmMode int) (stri
 		if err != nil {
 			return "", err
 		}
-		assign := "v"
+		wrap := func(v string) string { return v }
 		switch f.Type {
 		case ast.Boolean:
-			assign = "fastcore.Bool(v)"
+			wrap = func(v string) string { return "fastcore.Bool(" + v + ")" }
 		case ast.Enum, ast.Set:
-			assign = g.enumTypeName(f, slotPrefix) + "(v)"
+			et := g.enumTypeName(f, slotPrefix)
+			wrap = func(v string) string { return et + "(" + v + ")" }
 		}
 		if f.Op.Kind == ast.Constant {
 			if !hasInit {
 				return "", fmt.Errorf("field %q: constant without a value", f.Name)
 			}
-			assign = initExpr
-			switch f.Type {
-			case ast.Boolean:
-				assign = "fastcore.Bool(" + initExpr + ")"
-			case ast.Enum, ast.Set:
-				assign = g.enumTypeName(f, slotPrefix) + "(" + initExpr + ")"
-			}
 			return render("fieldConstant", struct {
 				Field, Assign       string
 				Optional, UsePMAP64 bool
-			}{Field: fname, Assign: assign, Optional: optional, UsePMAP64: pmMode == pmapUint64})
+			}{Field: fname, Assign: wrap(initExpr), Optional: optional, UsePMAP64: pmMode == pmapUint64})
 		}
-		slot := g.addSlot(slotPrefix+fname, f)
+		var slot string
+		if opUsesSlot(f.Op.Kind) {
+			slot = g.addSlot(slotPrefix+fname, f)
+		}
+		if pmMode != pmapFull {
+			return emitInlineUint(f.Op.Kind, f.Type, optional, hasInit, initExpr, slot, func(v string) string {
+				if optional {
+					return fmt.Sprintf("m.%s = %s\nm.Has%s = true", fname, wrap(v), fname)
+				}
+				return fmt.Sprintf("m.%s = %s", fname, wrap(v))
+			}), nil
+		}
 		call, popPMAP := uintDecodeCall(f.Op.Kind, f.Type, optional, hasInit, initExpr, slot, pmMode)
 		return render("fieldUint", struct {
 			Field, Call, Assign string
 			Optional, PopPMAP   bool
-		}{Field: fname, Call: call, Assign: assign, Optional: optional, PopPMAP: popPMAP})
+		}{Field: fname, Call: call, Assign: wrap("v"), Optional: optional, PopPMAP: popPMAP})
 
 	case ast.Decimal:
 		if f.Op.Kind == ast.Constant {
@@ -552,30 +619,47 @@ func (g *generator) fieldStep(slotPrefix string, f *ast.Field, pmMode int) (stri
 		if f.Exponent != nil || f.Mantissa != nil {
 			return g.decimalIndividualStep(slotPrefix, f, optional, pmMode)
 		}
-		slot := g.addSlot(slotPrefix+fname, f)
 		hasInit, m, e, err := decimalInitial(f)
 		if err != nil {
 			return "", err
+		}
+		if pmMode != pmapFull {
+			switch f.Op.Kind {
+			case ast.NoOp:
+				return emitInlineDecimalNone(fname, optional), nil
+			case ast.Default:
+				return emitInlineDecimalDefault(fname, optional, hasInit, m, e), nil
+			case ast.Delta:
+				slot := g.addSlot(slotPrefix+fname, f)
+				return emitInlineDecimalDelta(fname, optional, hasInit, m, e, slot), nil
+			}
+		}
+		var slotExpr string
+		if opUsesSlot(f.Op.Kind) {
+			slot := g.addSlot(slotPrefix+fname, f)
+			slotExpr = "&d." + slot
+		} else {
+			slotExpr = "nil"
 		}
 		if f.Op.Kind == ast.Delta {
 			return render("fieldDecimalDelta", struct {
 				Field, Mant, Exp, Slot string
 				Optional, HasInit      bool
-			}{Field: fname, Mant: m, Exp: e, Slot: slot, Optional: optional, HasInit: hasInit})
+			}{Field: fname, Mant: m, Exp: e, Slot: strings.TrimPrefix(slotExpr, "&d."), Optional: optional, HasInit: hasInit})
 		}
 		op, _ := operatorExpr(f.Op.Kind)
 		usesBit := opUsesPMAPBit(f.Op.Kind, optional)
 		var call string
 		var popPMAP bool
 		if pmMode == pmapFull {
-			call = fmt.Sprintf("fastcore.DecodeDecimal(r, pm, %s, %t, %t, fastcore.Decimal{Mant: %s, Exp: %s}, &d.%s)", op, optional, hasInit, m, e, slot)
+			call = fmt.Sprintf("fastcore.DecodeDecimal(r, pm, %s, %t, %t, fastcore.Decimal{Mant: %s, Exp: %s}, %s)", op, optional, hasInit, m, e, slotExpr)
 		} else {
 			bitArg := "false"
 			if usesBit {
 				bitArg = "pmBit"
 				popPMAP = true
 			}
-			call = fmt.Sprintf("fastcore.DecodeDecimalBit(r, %s, %s, %t, %t, fastcore.Decimal{Mant: %s, Exp: %s}, &d.%s)", bitArg, op, optional, hasInit, m, e, slot)
+			call = fmt.Sprintf("fastcore.DecodeDecimalBit(r, %s, %s, %t, %t, fastcore.Decimal{Mant: %s, Exp: %s}, %s)", bitArg, op, optional, hasInit, m, e, slotExpr)
 		}
 		return render("fieldDecimal", struct {
 			Field, Call       string
@@ -597,15 +681,22 @@ func (g *generator) fieldStep(slotPrefix string, f *ast.Field, pmMode int) (stri
 // mandatory, present only when the exponent is present (§10.5.1).
 func (g *generator) decimalIndividualStep(slotPrefix string, f *ast.Field, optional bool, pmMode int) (string, error) {
 	fname := exported(f.Name)
-	expSlot := g.addSlot(slotPrefix+fname+"Exp", &ast.Field{Type: ast.Int32})
-	mantSlot := g.addSlot(slotPrefix+fname+"Mant", &ast.Field{Type: ast.Int64})
-
 	expOp, expHas, expInit := opIntParts(f.Exponent)
 	mantOp, mantHas, mantInit := opIntParts(f.Mantissa)
+	var expSlot, mantSlot string
+	if opUsesSlot(expOp) {
+		expSlot = g.addSlot(slotPrefix+fname+"Exp", &ast.Field{Type: ast.Int32})
+	}
+	if opUsesSlot(mantOp) {
+		mantSlot = g.addSlot(slotPrefix+fname+"Mant", &ast.Field{Type: ast.Int64})
+	}
+	if pmMode != pmapFull {
+		return emitInlineDecimalIndividual(fname, optional, expOp, expHas, expInit, expSlot, mantOp, mantHas, mantInit, mantSlot), nil
+	}
 	expCall, expPop := intDecodeCall(expOp, "fastcore.W32", optional, expHas, expInit, expSlot, pmMode)
 	mantCall, mantPop := intDecodeCall(mantOp, "fastcore.W64", false, mantHas, mantInit, mantSlot, pmMode)
 	return render("fieldDecimalIndividual", struct {
-		Field, ExpCall, MantCall         string
+		Field, ExpCall, MantCall          string
 		Optional, ExpPopPMAP, MantPopPMAP bool
 	}{
 		Field:       fname,
@@ -755,7 +846,13 @@ func (g *generator) bytesFieldStep(slotPrefix string, f *ast.Field, optional boo
 			Optional, UsePMAP64 bool
 		}{Field: fname, Assign: strconv.Quote(f.Op.Initial), Optional: optional, UsePMAP64: pmMode == pmapUint64})
 	}
-	slot := g.addSlot(slotPrefix+fname, f)
+	var slotExpr string
+	if opUsesSlot(f.Op.Kind) {
+		slot := g.addSlot(slotPrefix+fname, f)
+		slotExpr = "&d." + slot
+	} else {
+		slotExpr = "nil"
+	}
 	assign := "string(v)"
 	if f.Type == ast.ByteVector {
 		assign = "v"
@@ -771,7 +868,7 @@ func (g *generator) bytesFieldStep(slotPrefix string, f *ast.Field, optional boo
 		return render("fieldBytesDelta", struct {
 			Field, Fn, Init, Slot, Assign string
 			Optional, HasInit             bool
-		}{Field: fname, Fn: fn, Init: initExpr, Slot: slot, Assign: assign, Optional: optional, HasInit: f.Op.HasInitial})
+		}{Field: fname, Fn: fn, Init: initExpr, Slot: strings.TrimPrefix(slotExpr, "&d."), Assign: assign, Optional: optional, HasInit: f.Op.HasInitial})
 	case ast.Tail:
 		if f.Type != ast.ASCIIString {
 			return "", fmt.Errorf("field %q: tail on non-ascii not yet supported", f.Name)
@@ -779,9 +876,9 @@ func (g *generator) bytesFieldStep(slotPrefix string, f *ast.Field, optional boo
 		var call string
 		var popPMAP bool
 		if pmMode == pmapFull {
-			call = fmt.Sprintf("fastcore.DecodeASCIITail(r, pm, %t, %t, %s, &d.%s)", optional, f.Op.HasInitial, initExpr, slot)
+			call = fmt.Sprintf("fastcore.DecodeASCIITail(r, pm, %t, %t, %s, %s)", optional, f.Op.HasInitial, initExpr, slotExpr)
 		} else {
-			call = fmt.Sprintf("fastcore.DecodeASCIITailBit(r, pmBit, %t, %t, %s, &d.%s)", optional, f.Op.HasInitial, initExpr, slot)
+			call = fmt.Sprintf("fastcore.DecodeASCIITailBit(r, pmBit, %t, %t, %s, %s)", optional, f.Op.HasInitial, initExpr, slotExpr)
 			popPMAP = true
 		}
 		return render("fieldBytesTail", struct {
@@ -798,14 +895,14 @@ func (g *generator) bytesFieldStep(slotPrefix string, f *ast.Field, optional boo
 		var call string
 		var popPMAP bool
 		if pmMode == pmapFull {
-			call = fmt.Sprintf("fastcore.DecodeBytes(r, pm, %s, %s, %t, %t, %s, &d.%s)", op, kind, optional, f.Op.HasInitial, initExpr, slot)
+			call = fmt.Sprintf("fastcore.DecodeBytes(r, pm, %s, %s, %t, %t, %s, %s)", op, kind, optional, f.Op.HasInitial, initExpr, slotExpr)
 		} else {
 			bitArg := "false"
 			if usesBit {
 				bitArg = "pmBit"
 				popPMAP = true
 			}
-			call = fmt.Sprintf("fastcore.DecodeBytesBit(r, %s, %s, %s, %t, %t, %s, &d.%s)", bitArg, op, kind, optional, f.Op.HasInitial, initExpr, slot)
+			call = fmt.Sprintf("fastcore.DecodeBytesBit(r, %s, %s, %s, %t, %t, %s, %s)", bitArg, op, kind, optional, f.Op.HasInitial, initExpr, slotExpr)
 		}
 		return render("fieldBytes", struct {
 			Field, Call, Assign string

@@ -19,14 +19,29 @@ type CommonDecoder struct {
 }
 
 func (d *CommonDecoder) decodeCommon(r *fastcore.Reader, pm uint64, m *Common) error {
-	var pmBit bool
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, false, false, 0, &d.s_CommonSeqNum); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_CommonSeqNum.State, d.s_CommonSeqNum.Val = fastcore.Assigned, v
 		m.SeqNum = v
+	} else if d.s_CommonSeqNum.State == fastcore.Assigned {
+		d.s_CommonSeqNum.Val = (d.s_CommonSeqNum.Val + 1) & 0xFFFFFFFF
+		m.SeqNum = d.s_CommonSeqNum.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_CommonSeqNum)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.SeqNum = v
+		}
 	}
+	pm <<= 1
 	return nil
 }
 
@@ -68,21 +83,51 @@ type MsgDecoder struct {
 }
 
 func (d *MsgDecoder) decodeMsg(r *fastcore.Reader, pm uint64, m *Msg) error {
-	var pmBit bool
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_MsgMsgID); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_MsgMsgID.State, d.s_MsgMsgID.Val = fastcore.Assigned, v
 		m.MsgID = v
+	} else if d.s_MsgMsgID.State == fastcore.Assigned {
+		m.MsgID = d.s_MsgMsgID.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_MsgMsgID)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.MsgID = v
+		}
 	}
-	pmBit = pm >= 1<<63
 	pm <<= 1
-	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, false, false, 0, &d.s_MsgSeqNum); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_MsgSeqNum.State, d.s_MsgSeqNum.Val = fastcore.Assigned, v
 		m.SeqNum = v
+	} else if d.s_MsgSeqNum.State == fastcore.Assigned {
+		d.s_MsgSeqNum.Val = (d.s_MsgSeqNum.Val + 1) & 0xFFFFFFFF
+		m.SeqNum = d.s_MsgSeqNum.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_MsgSeqNum)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.SeqNum = v
+		}
 	}
+	pm <<= 1
 	return nil
 }
 
@@ -130,14 +175,28 @@ type WrapDecoder struct {
 }
 
 func (d *WrapDecoder) decodeWrap(r *fastcore.Reader, pm uint64, m *Wrap) error {
-	var pmBit bool
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintCopyBit(r, pmBit, false, false, 0, &d.s_WrapMsgID); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_WrapMsgID.State, d.s_WrapMsgID.Val = fastcore.Assigned, v
 		m.MsgID = v
+	} else if d.s_WrapMsgID.State == fastcore.Assigned {
+		m.MsgID = d.s_WrapMsgID.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_WrapMsgID)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.MsgID = v
+		}
 	}
+	pm <<= 1
 	if err := d.decodeWrapHdr(r, &m.Hdr); err != nil {
 		return err
 	}
@@ -152,14 +211,29 @@ func (d *WrapDecoder) decodeWrapHdr(r *fastcore.Reader, m *WrapHdr) error {
 			return err
 		}
 	}
-	var pmBit bool
-	pmBit = pm >= 1<<63
-	pm <<= 1
-	if v, present, err := fastcore.DecodeUintIncrementBit(r, pmBit, fastcore.W32, false, false, 0, &d.s_WrapHdrSeqNum); err != nil {
-		return err
-	} else if present {
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
+		d.s_WrapHdrSeqNum.State, d.s_WrapHdrSeqNum.Val = fastcore.Assigned, v
 		m.SeqNum = v
+	} else if d.s_WrapHdrSeqNum.State == fastcore.Assigned {
+		d.s_WrapHdrSeqNum.Val = (d.s_WrapHdrSeqNum.Val + 1) & 0xFFFFFFFF
+		m.SeqNum = d.s_WrapHdrSeqNum.Val
+	} else {
+		v, present, err := fastcore.ResolveUintAbsent(false, false, 0, &d.s_WrapHdrSeqNum)
+		if err != nil {
+			return err
+		}
+		if present {
+			m.SeqNum = v
+		}
 	}
+	pm <<= 1
 	return nil
 }
 
@@ -236,12 +310,26 @@ func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
 			return nil, err
 		}
 	}
-	tidBit := pm >= 1<<63
-	pm <<= 1
-	tid, _, err := fastcore.DecodeUintCopyBit(r, tidBit, false, false, 0, &rt.tidSlot)
-	if err != nil {
-		return nil, err
+	var tid uint64
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return nil, err
+			}
+		}
+		rt.tidSlot.State, rt.tidSlot.Val = fastcore.Assigned, v
+		tid = v
+	} else if rt.tidSlot.State == fastcore.Assigned {
+		tid = rt.tidSlot.Val
+	} else {
+		var err error
+		if tid, _, err = fastcore.ResolveUintAbsent(false, false, 0, &rt.tidSlot); err != nil {
+			return nil, err
+		}
 	}
+	pm <<= 1
 	if rt.ResetID != 0 && tid == uint64(rt.ResetID) {
 		rt.Reset()
 		return nil, nil

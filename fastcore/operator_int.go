@@ -157,6 +157,18 @@ func readUintPrevious(r *Reader, optional bool, slot *UintSlot) (uint64, bool, e
 	return v, true, nil
 }
 
+// ResolveUintAbsent resolves an absent-on-wire copy or increment unsigned field
+// when slot.State is Undefined or Empty.
+func ResolveUintAbsent(optional, hasInitial bool, initial uint64, slot *UintSlot) (uint64, bool, error) {
+	return resolveUintPrevious(optional, hasInitial, initial, slot)
+}
+
+// ResolveUintDeltaBase resolves the base value for an unsigned delta when
+// slot.State is not Assigned.
+func ResolveUintDeltaBase(slot *UintSlot, hasInitial bool, initial uint64) (uint64, error) {
+	return uintDeltaBase(slot, hasInitial, initial)
+}
+
 func resolveUintPrevious(optional, hasInitial bool, initial uint64, slot *UintSlot) (uint64, bool, error) {
 	switch slot.State {
 	case Assigned:

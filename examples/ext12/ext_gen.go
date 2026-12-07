@@ -18,25 +18,37 @@ type Ext struct {
 // ExtDecoder decodes Ext messages. Reuse it across messages; its
 // dictionary state persists as the field operators require.
 type ExtDecoder struct {
-	s_ExtFlag fastcore.UintSlot
-	s_ExtWhen fastcore.IntSlot
-	s_ExtKind fastcore.UintSlot
 }
 
 func (d *ExtDecoder) decodeExt(r *fastcore.Reader, m *Ext) error {
-	if v, present, err := fastcore.DecodeUintNone(r, false); err != nil {
-		return err
-	} else if present {
+	{
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
 		m.Flag = fastcore.Bool(v)
 	}
-	if v, present, err := fastcore.DecodeIntNone(r, false); err != nil {
-		return err
-	} else if present {
-		m.When = fastcore.TimestampUTC(v, fastcore.UnitSecond)
+	{
+		v, ok := r.TryReadInt()
+		if !ok {
+			var err error
+			if v, err = r.ReadInt(); err != nil {
+				return err
+			}
+		}
+		m.When = time.Unix(v, 0).UTC()
 	}
-	if v, present, err := fastcore.DecodeUintNone(r, false); err != nil {
-		return err
-	} else if present {
+	{
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return err
+			}
+		}
 		m.Kind = ExtKind(v)
 	}
 	return nil
@@ -56,9 +68,6 @@ func (d *ExtDecoder) Decode(r *fastcore.Reader, m *Ext) error {
 // FAST dictionary reset occurs (e.g. at the start of each datagram for a feed
 // with global dictionary scope).
 func (d *ExtDecoder) Reset() {
-	d.s_ExtFlag.Reset()
-	d.s_ExtWhen.Reset()
-	d.s_ExtKind.Reset()
 }
 
 // isFASTMessage marks Ext as a Message.
@@ -115,12 +124,26 @@ func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
 			return nil, err
 		}
 	}
-	tidBit := pm >= 1<<63
-	pm <<= 1
-	tid, _, err := fastcore.DecodeUintCopyBit(r, tidBit, false, false, 0, &rt.tidSlot)
-	if err != nil {
-		return nil, err
+	var tid uint64
+	if pm >= 1<<63 {
+		v, ok := r.TryReadUint()
+		if !ok {
+			var err error
+			if v, err = r.ReadUint(); err != nil {
+				return nil, err
+			}
+		}
+		rt.tidSlot.State, rt.tidSlot.Val = fastcore.Assigned, v
+		tid = v
+	} else if rt.tidSlot.State == fastcore.Assigned {
+		tid = rt.tidSlot.Val
+	} else {
+		var err error
+		if tid, _, err = fastcore.ResolveUintAbsent(false, false, 0, &rt.tidSlot); err != nil {
+			return nil, err
+		}
 	}
+	pm <<= 1
 	if rt.ResetID != 0 && tid == uint64(rt.ResetID) {
 		rt.Reset()
 		return nil, nil
