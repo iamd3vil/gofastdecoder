@@ -70,3 +70,28 @@ func TestGenerateSimple1(t *testing.T) {
 		}
 	}
 }
+
+func TestGenerateStringBytesOption(t *testing.T) {
+	schema, err := fastparser.ParseFile("../../examples/rich/rich.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	src, err := gen.GenerateWithOptions(schema, "richbytes", gen.Options{StringBytes: true})
+	if err != nil {
+		t.Fatalf("generate: %v", err)
+	}
+	if _, err := parser.ParseFile(token.NewFileSet(), "rich_gen.go", src, parser.AllErrors); err != nil {
+		t.Fatalf("generated invalid Go: %v\n%s", err, src)
+	}
+	s := string(src)
+	for _, want := range []string{
+		"Symbol      []byte",
+		"EntryType []byte",
+		"r.TryReadASCIIInto(m.Symbol)",
+		"r.ReadASCIIInto(m.Symbol)",
+	} {
+		if !strings.Contains(s, want) {
+			t.Errorf("generated code missing %q\n---\n%s", want, s)
+		}
+	}
+}

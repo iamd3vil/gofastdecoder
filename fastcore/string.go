@@ -54,6 +54,98 @@ func (r *Reader) TryReadNullableASCII() (s string, null, ok bool) {
 	return "", false, false
 }
 
+// TryReadASCIIInto decodes a single-byte mandatory ASCII entity into dst,
+// reusing dst's backing capacity without allocation. When ok is false, the
+// caller falls back to ReadASCIIInto.
+func (r *Reader) TryReadASCIIInto(dst []byte) ([]byte, bool) {
+	if r.pos < len(r.buf) {
+		if b := r.buf[r.pos]; b >= 0x80 {
+			if b == 0x80 {
+				r.pos++
+				return dst[:0], true
+			}
+			if cap(dst) >= 1 {
+				r.pos++
+				out := dst[:1]
+				out[0] = b & 0x7f
+				return out, true
+			}
+		}
+	}
+	return nil, false
+}
+
+// TryReadNullableASCIIInto decodes a single-byte optional ASCII entity into
+// dst without allocation. On NULL it returns (dst[:0], true, true). When ok is
+// false, the caller falls back to ReadNullableASCIIInto.
+func (r *Reader) TryReadNullableASCIIInto(dst []byte) (out []byte, null, ok bool) {
+	if r.pos < len(r.buf) {
+		if b := r.buf[r.pos]; b >= 0x80 {
+			if b == 0x80 {
+				r.pos++
+				return dst[:0], true, true
+			}
+			if cap(dst) >= 1 {
+				r.pos++
+				out = dst[:1]
+				out[0] = b & 0x7f
+				return out, false, true
+			}
+		}
+	}
+	return nil, false, false
+}
+
+// readASCIIInto reads one ASCII entity directly into dst (growing only when
+// cap(dst) is too small), stripping the stop bit and any zero-preamble.
+func (r *Reader) readASCIIInto(dst []byte, nullable bool) (b []byte, null bool, err error) {
+	buf, pos := r.buf, r.pos
+	start := pos
+	for {
+		if pos >= len(buf) {
+			r.pos = pos
+			return nil, false, ErrEndOfStream
+		}
+		if buf[pos]&0x80 != 0 {
+			pos++
+			break
+		}
+		pos++
+	}
+	r.pos = pos
+	n := pos - start
+	if cap(dst) < n {
+		dst = make([]byte, n)
+	}
+	data := dst[:n]
+	copy(data, buf[start:pos])
+	data[n-1] &= 0x7f
+	if data[0] != 0 {
+		return data, false, nil
+	}
+	res, isNull, err := interpretASCII(data, nullable)
+	if err != nil || isNull {
+		return nil, isNull, err
+	}
+	if len(res) > 0 && &res[0] != &dst[0] {
+		copy(dst, res)
+	}
+	return dst[:len(res)], false, nil
+}
+
+// ReadASCIIInto reads a mandatory ASCII string into dst, reusing dst's capacity
+// to avoid allocation once warm.
+func (r *Reader) ReadASCIIInto(dst []byte) ([]byte, error) {
+	b, _, err := r.readASCIIInto(dst, false)
+	return b, err
+}
+
+// ReadNullableASCIIInto reads an optional ASCII string into dst, reusing dst's
+// capacity to avoid allocation once warm.
+func (r *Reader) ReadNullableASCIIInto(dst []byte) (b []byte, null bool, err error) {
+	return r.readASCIIInto(dst, true)
+}
+
 // readASCIIBytes reads one ASCII entity and returns its decoded value bytes.
 // The result is backed by r.scratch and only valid until the next ASCII read
 // on r; callers that retain it must copy.

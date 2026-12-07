@@ -40,7 +40,10 @@ if err := dec.Decode(r, &m); err != nil { /* ... */ }
 ```
 
 The decode path is allocation-free once buffers are warm (enforced by
-`examples/simple.TestZeroAlloc`).
+`examples/simple.TestZeroAlloc`). Pass `-string-bytes` to `fastgen` to emit
+ASCII and Unicode string fields as reusable `[]byte` slices instead of `string`
+when you also want zero allocations on changing multi-byte strings (see
+`examples/richbytes`).
 
 ## Coverage
 

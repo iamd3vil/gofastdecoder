@@ -213,6 +213,32 @@ func TestTryReadPrimitives(t *testing.T) {
 	if r.Remaining() != 0 {
 		t.Fatalf("remaining = %d, want 0", r.Remaining())
 	}
+
+	// Zero-alloc ASCII-into-slice helpers (single-byte, multi-byte, empty, NULL, overlong).
+	r.Reset([]byte{0xC2, 0x41, 0x41, 0x50, 0xCC, 0x80, 0x80, 0xC1, 0x00, 0xC1})
+	dst := make([]byte, 0, 8)
+	if b, ok := r.TryReadASCIIInto(dst); !ok || string(b) != "B" {
+		t.Fatalf("TryReadASCIIInto B = (%q,%v)", b, ok)
+	}
+	if b, ok := r.TryReadASCIIInto(dst); ok || b != nil {
+		t.Fatalf("TryReadASCIIInto multi-byte should decline: (%q,%v)", b, ok)
+	}
+	b, err := r.ReadASCIIInto(dst)
+	if err != nil || string(b) != "AAPL" {
+		t.Fatalf("ReadASCIIInto AAPL = (%q,%v)", b, err)
+	}
+	if b, ok := r.TryReadASCIIInto(dst); !ok || len(b) != 0 {
+		t.Fatalf("TryReadASCIIInto empty = (%q,%v)", b, ok)
+	}
+	if b, null, ok := r.TryReadNullableASCIIInto(dst); !ok || !null || len(b) != 0 {
+		t.Fatalf("TryReadNullableASCIIInto null = (%q,%v,%v)", b, null, ok)
+	}
+	if b, null, ok := r.TryReadNullableASCIIInto(dst); !ok || null || string(b) != "A" {
+		t.Fatalf("TryReadNullableASCIIInto A = (%q,%v,%v)", b, null, ok)
+	}
+	if _, _, err := r.ReadNullableASCIIInto(dst); err != ErrOverlong {
+		t.Fatalf("ReadNullableASCIIInto overlong err = %v, want ErrOverlong", err)
+	}
 }
 
 func TestReadPMAP64AndSkipPMAP(t *testing.T) {

@@ -27,9 +27,24 @@ const (
 	pmapFull   = 2
 )
 
+// Options controls optional code generation behavior.
+type Options struct {
+	// StringBytes emits ASCII and Unicode string fields as []byte instead of
+	// string so multi-byte strings decode into reusable buffers with zero
+	// allocations once message buffers are warm.
+	StringBytes bool
+}
+
 // Generate produces formatted Go source for schema s in package pkg.
 func Generate(s *ast.Schema, pkg string) ([]byte, error) {
+	return GenerateWithOptions(s, pkg, Options{})
+}
+
+// GenerateWithOptions produces formatted Go source for schema s in package pkg
+// using opts.
+func GenerateWithOptions(s *ast.Schema, pkg string, opts Options) ([]byte, error) {
 	g := &generator{
+		opts:     opts,
 		imports:  map[string]bool{"github.com/iamd3vil/gofastdecoder/fastcore": true},
 		enumSeen: map[string]bool{},
 	}
@@ -105,6 +120,7 @@ func Generate(s *ast.Schema, pkg string) ([]byte, error) {
 }
 
 type generator struct {
+	opts       Options
 	imports    map[string]bool
 	slots      []slotDecl // accumulated for the template currently being emitted
 	pmaps      []string   // nested-segment PMAP buffer field names for the current template
@@ -841,13 +857,17 @@ func (g *generator) bytesFieldStep(slotPrefix string, f *ast.Field, optional boo
 		if !f.Op.HasInitial {
 			return "", fmt.Errorf("field %q: constant without a value", f.Name)
 		}
+		assign := strconv.Quote(f.Op.Initial)
+		if g.opts.StringBytes {
+			assign = fmt.Sprintf("append(m.%s[:0], %s...)", fname, strconv.Quote(f.Op.Initial))
+		}
 		return render("fieldConstant", struct {
 			Field, Assign       string
 			Optional, UsePMAP64 bool
-		}{Field: fname, Assign: strconv.Quote(f.Op.Initial), Optional: optional, UsePMAP64: pmMode == pmapUint64})
+		}{Field: fname, Assign: assign, Optional: optional, UsePMAP64: pmMode == pmapUint64})
 	}
 	if f.Op.Kind == ast.NoOp && pmMode != pmapFull {
-		return emitInlineBytesNone(fname, f.Type, optional), nil
+		return emitInlineBytesNone(fname, f.Type, optional, g.opts.StringBytes), nil
 	}
 	var slotExpr string
 	if opUsesSlot(f.Op.Kind) {
@@ -859,6 +879,8 @@ func (g *generator) bytesFieldStep(slotPrefix string, f *ast.Field, optional boo
 	assign := "string(v)"
 	if f.Type == ast.ByteVector {
 		assign = "v"
+	} else if g.opts.StringBytes {
+		assign = fmt.Sprintf("append(m.%s[:0], v...)", fname)
 	}
 	initExpr := bytesInitial(f)
 
@@ -951,10 +973,13 @@ func (g *generator) enumTypeName(f *ast.Field, structName string) string {
 }
 
 // goFieldType is goType but resolves enum/set fields to their generated named
-// type (registering it). structName scopes anonymous enum types.
+// type (registering it) and applies generator options like StringBytes.
 func (g *generator) goFieldType(f *ast.Field, structName string) (string, error) {
 	if f.Type == ast.Enum || f.Type == ast.Set {
 		return g.enumTypeName(f, structName), nil
+	}
+	if g.opts.StringBytes && (f.Type == ast.ASCIIString || f.Type == ast.UnicodeString) {
+		return "[]byte", nil
 	}
 	return goType(f)
 }

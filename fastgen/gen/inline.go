@@ -347,21 +347,31 @@ func emitInlineDecimalIndividual(field string, optional bool, expOp ast.OpKind, 
 
 // emitInlineBytesNone emits a specialized decode block for a string or byte-vector
 // field with OpNone.
-func emitInlineBytesNone(field string, typ ast.BaseType, optional bool) string {
+func emitInlineBytesNone(field string, typ ast.BaseType, optional, stringBytes bool) string {
 	var b strings.Builder
 	switch typ {
 	case ast.ASCIIString:
 		b.WriteString("{\n")
-		if optional {
-			b.WriteString("v, null, ok := r.TryReadNullableASCII()\nif !ok {\n\tvar err error\n\tif v, null, err = r.ReadNullableASCII(); err != nil {\n\t\treturn err\n\t}\n}\n")
-			fmt.Fprintf(&b, "if !null {\n\tm.%s = v\n\tm.Has%s = true\n}\n}", field, field)
+		if stringBytes {
+			if optional {
+				fmt.Fprintf(&b, "v, null, ok := r.TryReadNullableASCIIInto(m.%s)\nif !ok {\n\tvar err error\n\tif v, null, err = r.ReadNullableASCIIInto(m.%s); err != nil {\n\t\treturn err\n\t}\n}\n", field, field)
+				fmt.Fprintf(&b, "if !null {\n\tm.%s = v\n\tm.Has%s = true\n}\n}", field, field)
+			} else {
+				fmt.Fprintf(&b, "v, ok := r.TryReadASCIIInto(m.%s)\nif !ok {\n\tvar err error\n\tif v, err = r.ReadASCIIInto(m.%s); err != nil {\n\t\treturn err\n\t}\n}\n", field, field)
+				fmt.Fprintf(&b, "m.%s = v\n}", field)
+			}
 		} else {
-			b.WriteString("v, ok := r.TryReadASCII()\nif !ok {\n\tvar err error\n\tif v, err = r.ReadASCII(); err != nil {\n\t\treturn err\n\t}\n}\n")
-			fmt.Fprintf(&b, "m.%s = v\n}", field)
+			if optional {
+				b.WriteString("v, null, ok := r.TryReadNullableASCII()\nif !ok {\n\tvar err error\n\tif v, null, err = r.ReadNullableASCII(); err != nil {\n\t\treturn err\n\t}\n}\n")
+				fmt.Fprintf(&b, "if !null {\n\tm.%s = v\n\tm.Has%s = true\n}\n}", field, field)
+			} else {
+				b.WriteString("v, ok := r.TryReadASCII()\nif !ok {\n\tvar err error\n\tif v, err = r.ReadASCII(); err != nil {\n\t\treturn err\n\t}\n}\n")
+				fmt.Fprintf(&b, "m.%s = v\n}", field)
+			}
 		}
 	case ast.ByteVector, ast.UnicodeString:
 		assign := "v"
-		if typ == ast.UnicodeString {
+		if typ == ast.UnicodeString && !stringBytes {
 			assign = "string(v)"
 		}
 		b.WriteString("{\n")
