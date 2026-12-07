@@ -20,14 +20,17 @@ type PMAP struct {
 // scratch for maps too long for the shift register (reused across messages to
 // avoid allocation); retrieve it with Buffer.
 func (r *Reader) ReadPMAP(dst []byte) (PMAP, error) {
-	buf, pos := r.buf, r.pos
-	if pos < len(buf) {
-		if b := buf[pos]; b&0x80 != 0 { // single-group map
-			r.pos = pos + 1
+	if r.pos < len(r.buf) {
+		if b := r.buf[r.pos]; b&0x80 != 0 { // single-group map
+			r.pos++
 			return PMAP{bits: uint64(b&0x7f) << 57, n: 7, ext: dst[:0]}, nil
 		}
 	}
+	return r.readPMAPSlow(dst)
+}
 
+func (r *Reader) readPMAPSlow(dst []byte) (PMAP, error) {
+	buf, pos := r.buf, r.pos
 	var bits uint64
 	n := 0
 	dst = dst[:0]
@@ -50,6 +53,105 @@ func (r *Reader) ReadPMAP(dst []byte) (PMAP, error) {
 	}
 	r.pos = pos
 	return PMAP{bits: bits, n: n, ext: dst}, nil
+}
+
+// TryReadPMAP64 reads a single-byte presence map inline, returning its 7 data
+// bits left-aligned in a uint64. When ok is false, fall back to ReadPMAP64.
+func (r *Reader) TryReadPMAP64() (uint64, bool) {
+	if r.pos < len(r.buf) {
+		if b := r.buf[r.pos]; b >= 0x80 {
+			r.pos++
+			return uint64(b&0x7f) << 57, true
+		}
+	}
+	return 0, false
+}
+
+// ReadPMAP64 reads a presence-map entity and returns its first 63 data bits
+// left-aligned in a uint64 (bit 0 at bit 63; trailing absent bits are 0).
+// Any bytes past the 9th group are still consumed from the stream.
+func (r *Reader) ReadPMAP64() (uint64, error) {
+	if r.pos < len(r.buf) {
+		if b := r.buf[r.pos]; b&0x80 != 0 {
+			r.pos++
+			return uint64(b&0x7f) << 57, nil
+		}
+	}
+	return r.readPMAP64Slow()
+}
+
+func (r *Reader) readPMAP64Slow() (uint64, error) {
+	buf, pos := r.buf, r.pos
+	if pos >= len(buf) {
+		return 0, ErrEndOfStream
+	}
+	b0 := buf[pos]
+	pos++
+	bits := uint64(b0&0x7f) << 57
+	if b0&0x80 != 0 {
+		r.pos = pos
+		return bits, nil
+	}
+	if pos >= len(buf) {
+		r.pos = pos
+		return 0, ErrEndOfStream
+	}
+	b1 := buf[pos]
+	pos++
+	bits |= uint64(b1&0x7f) << 50
+	if b1&0x80 != 0 {
+		r.pos = pos
+		return bits, nil
+	}
+	if pos >= len(buf) {
+		r.pos = pos
+		return 0, ErrEndOfStream
+	}
+	b2 := buf[pos]
+	pos++
+	bits |= uint64(b2&0x7f) << 43
+	if b2&0x80 != 0 {
+		r.pos = pos
+		return bits, nil
+	}
+	n := 21
+	for pos < len(buf) {
+		b := buf[pos]
+		pos++
+		if n < 63 {
+			bits |= uint64(b&0x7f) << (57 - n)
+			n += 7
+		}
+		if b&0x80 != 0 {
+			r.pos = pos
+			return bits, nil
+		}
+	}
+	r.pos = pos
+	return 0, ErrEndOfStream
+}
+
+// SkipPMAP consumes a presence-map entity whose bits are not read.
+func (r *Reader) SkipPMAP() error {
+	if r.pos < len(r.buf) && r.buf[r.pos]&0x80 != 0 {
+		r.pos++
+		return nil
+	}
+	return r.skipPMAPSlow()
+}
+
+func (r *Reader) skipPMAPSlow() error {
+	buf, pos := r.buf, r.pos
+	for pos < len(buf) {
+		b := buf[pos]
+		pos++
+		if b&0x80 != 0 {
+			r.pos = pos
+			return nil
+		}
+	}
+	r.pos = pos
+	return ErrEndOfStream
 }
 
 // Next returns the next presence-map bit, advancing the cursor. Bits beyond the

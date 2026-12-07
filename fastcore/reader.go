@@ -43,27 +43,46 @@ func (r *Reader) Pos() int { return r.pos }
 // Remaining reports how many bytes are left unread.
 func (r *Reader) Remaining() int { return len(r.buf) - r.pos }
 
-// readEntityUnsigned decodes one stop-bit entity as an unsigned integer.
-// It enforces a ceiling of 64 significant bits (10 groups of 7 bits, with the
-// 10th group only contributing its lowest bit) — anything wider overflows.
-func (r *Reader) readEntityUnsigned() (uint64, error) {
+// readEntityUnsignedSlow decodes a multi-byte (or empty-buffer) stop-bit
+// entity as an unsigned integer. It enforces a ceiling of 64 significant bits
+// (10 groups of 7 bits, with the 10th group only contributing its lowest bit) —
+// anything wider overflows.
+func (r *Reader) readEntityUnsignedSlow() (uint64, error) {
 	buf, pos := r.buf, r.pos
 	if pos >= len(buf) {
 		return 0, ErrEndOfStream
 	}
-	b := buf[pos]
+	b0 := buf[pos]
 	pos++
-	if b&0x80 != 0 {
+	if b0&0x80 != 0 {
 		r.pos = pos
-		return uint64(b & 0x7f), nil
+		return uint64(b0 & 0x7f), nil
+	}
+	val := uint64(b0) // high bit is 0
+	if pos < len(buf) {
+		b1 := buf[pos]
+		pos++
+		val = (val << 7) | uint64(b1&0x7f)
+		if b1&0x80 != 0 {
+			r.pos = pos
+			return val, nil
+		}
+		if pos < len(buf) {
+			b2 := buf[pos]
+			pos++
+			val = (val << 7) | uint64(b2&0x7f)
+			if b2&0x80 != 0 {
+				r.pos = pos
+				return val, nil
+			}
+		}
 	}
 
-	// Groups 2..9 accumulate at most 63 bits and cannot overflow, so this loop
+	// Groups 4..9 accumulate at most 63 bits and cannot overflow, so this loop
 	// carries no overflow checks; only the rare 10th-plus group needs them.
-	val := uint64(b & 0x7f)
-	end := min(pos+8, len(buf))
+	end := min(pos+6, len(buf))
 	for pos < end {
-		b = buf[pos]
+		b := buf[pos]
 		pos++
 		val = (val << 7) | uint64(b&0x7f)
 		if b&0x80 != 0 {
@@ -73,7 +92,7 @@ func (r *Reader) readEntityUnsigned() (uint64, error) {
 	}
 	groups := 9
 	for pos < len(buf) {
-		b = buf[pos]
+		b := buf[pos]
 		pos++
 		groups++
 		if groups > 10 || val > (^uint64(0))>>7 {
@@ -90,30 +109,48 @@ func (r *Reader) readEntityUnsigned() (uint64, error) {
 	return 0, ErrEndOfStream
 }
 
-// readEntitySigned decodes one stop-bit entity as a two's-complement signed
-// integer. The most significant data bit of the first byte is the sign bit
-// (§10.6.1.1), so the accumulator is seeded to all-ones when it is set.
-func (r *Reader) readEntitySigned() (int64, error) {
+// readEntitySignedSlow decodes a multi-byte (or empty-buffer) stop-bit entity
+// as a two's-complement signed integer. The most significant data bit of the
+// first byte is the sign bit (§10.6.1.1).
+func (r *Reader) readEntitySignedSlow() (int64, error) {
 	buf, pos := r.buf, r.pos
 	if pos >= len(buf) {
 		return 0, ErrEndOfStream
 	}
-	b := buf[pos]
+	b0 := buf[pos]
 	pos++
 	// Sign-extend the 7 data bits of the first group: shift them to the top of
 	// a byte (dropping the stop bit), then arithmetic-shift back down.
-	val := int64(int8(b<<1)) >> 1
-	if b&0x80 != 0 {
+	val := int64(int8(b0<<1)) >> 1
+	if b0&0x80 != 0 {
 		r.pos = pos
 		return val, nil
 	}
+	if pos < len(buf) {
+		b1 := buf[pos]
+		pos++
+		val = (val << 7) | int64(b1&0x7f)
+		if b1&0x80 != 0 {
+			r.pos = pos
+			return val, nil
+		}
+		if pos < len(buf) {
+			b2 := buf[pos]
+			pos++
+			val = (val << 7) | int64(b2&0x7f)
+			if b2&0x80 != 0 {
+				r.pos = pos
+				return val, nil
+			}
+		}
+	}
 
-	// Groups 2..9 grow the magnitude to at most 62 bits and cannot overflow,
+	// Groups 4..9 grow the magnitude to at most 62 bits and cannot overflow,
 	// so this loop carries no overflow checks; only the rare 10th-plus group
 	// needs them.
-	end := min(pos+8, len(buf))
+	end := min(pos+6, len(buf))
 	for pos < end {
-		b = buf[pos]
+		b := buf[pos]
 		pos++
 		val = (val << 7) | int64(b&0x7f)
 		if b&0x80 != 0 {
@@ -123,7 +160,7 @@ func (r *Reader) readEntitySigned() (int64, error) {
 	}
 	groups := 9
 	for pos < len(buf) {
-		b = buf[pos]
+		b := buf[pos]
 		pos++
 		groups++
 		if groups > 10 {
@@ -145,17 +182,113 @@ func (r *Reader) readEntitySigned() (int64, error) {
 	return 0, ErrEndOfStream
 }
 
+// TryReadUint decodes a single-byte unsigned stop-bit entity inline.
+// When ok is false, the caller falls back to ReadUint.
+func (r *Reader) TryReadUint() (uint64, bool) {
+	if r.pos < len(r.buf) {
+		if b := r.buf[r.pos]; b >= 0x80 {
+			r.pos++
+			return uint64(b & 0x7f), true
+		}
+	}
+	return 0, false
+}
+
+// TryReadInt decodes a single-byte signed stop-bit entity inline.
+// When ok is false, the caller falls back to ReadInt.
+func (r *Reader) TryReadInt() (int64, bool) {
+	if r.pos < len(r.buf) {
+		if b := r.buf[r.pos]; b >= 0x80 {
+			r.pos++
+			return int64(int8(b<<1)) >> 1, true
+		}
+	}
+	return 0, false
+}
+
+// TryReadNullableUint decodes a single-byte nullable unsigned entity inline.
+// When ok is false, the caller falls back to ReadNullableUint.
+func (r *Reader) TryReadNullableUint() (val uint64, null, ok bool) {
+	if r.pos < len(r.buf) {
+		if b := r.buf[r.pos]; b >= 0x80 {
+			r.pos++
+			if b == 0x80 {
+				return 0, true, true
+			}
+			return uint64(b&0x7f) - 1, false, true
+		}
+	}
+	return 0, false, false
+}
+
+// TryReadNullableInt decodes a single-byte nullable signed entity inline.
+// When ok is false, the caller falls back to ReadNullableInt.
+func (r *Reader) TryReadNullableInt() (val int64, null, ok bool) {
+	if r.pos < len(r.buf) {
+		if b := r.buf[r.pos]; b >= 0x80 {
+			r.pos++
+			if b == 0x80 {
+				return 0, true, true
+			}
+			v := int64(int8(b<<1)) >> 1
+			if v > 0 {
+				v--
+			}
+			return v, false, true
+		}
+	}
+	return 0, false, false
+}
+
+// TryReadNull consumes a canonical single-byte NULL entity (0x80) if present.
+func (r *Reader) TryReadNull() bool {
+	if r.pos < len(r.buf) && r.buf[r.pos] == 0x80 {
+		r.pos++
+		return true
+	}
+	return false
+}
+
 // ReadUint reads a mandatory unsigned integer field (§10.6.1.2).
-func (r *Reader) ReadUint() (uint64, error) { return r.readEntityUnsigned() }
+func (r *Reader) ReadUint() (uint64, error) {
+	if r.pos < len(r.buf) {
+		if b := r.buf[r.pos]; b&0x80 != 0 {
+			r.pos++
+			return uint64(b & 0x7f), nil
+		}
+	}
+	return r.readEntityUnsignedSlow()
+}
 
 // ReadInt reads a mandatory signed integer field (§10.6.1.1).
-func (r *Reader) ReadInt() (int64, error) { return r.readEntitySigned() }
+func (r *Reader) ReadInt() (int64, error) {
+	if r.pos < len(r.buf) {
+		if b := r.buf[r.pos]; b&0x80 != 0 {
+			r.pos++
+			return int64(int8(b<<1)) >> 1, nil
+		}
+	}
+	return r.readEntitySignedSlow()
+}
 
 // ReadNullableUint reads an optional unsigned integer field. The all-zero
 // entity is NULL; otherwise the transmitted value is decremented by 1 to undo
 // the nullable shift (§10.6.1).
 func (r *Reader) ReadNullableUint() (val uint64, null bool, err error) {
-	e, err := r.readEntityUnsigned()
+	if r.pos < len(r.buf) {
+		if b := r.buf[r.pos]; b&0x80 != 0 {
+			r.pos++
+			if b == 0x80 {
+				return 0, true, nil
+			}
+			return uint64(b&0x7f) - 1, false, nil
+		}
+	}
+	return r.readNullableUintSlow()
+}
+
+func (r *Reader) readNullableUintSlow() (val uint64, null bool, err error) {
+	e, err := r.readEntityUnsignedSlow()
 	if err != nil {
 		return 0, false, err
 	}
@@ -169,7 +302,24 @@ func (r *Reader) ReadNullableUint() (val uint64, null bool, err error) {
 // is NULL; positive entities (which encoded a non-negative value) are
 // decremented by 1, negatives are left unchanged (§10.6.1).
 func (r *Reader) ReadNullableInt() (val int64, null bool, err error) {
-	e, err := r.readEntitySigned()
+	if r.pos < len(r.buf) {
+		if b := r.buf[r.pos]; b&0x80 != 0 {
+			r.pos++
+			if b == 0x80 {
+				return 0, true, nil
+			}
+			v := int64(int8(b<<1)) >> 1
+			if v > 0 {
+				v--
+			}
+			return v, false, nil
+		}
+	}
+	return r.readNullableIntSlow()
+}
+
+func (r *Reader) readNullableIntSlow() (val int64, null bool, err error) {
+	e, err := r.readEntitySignedSlow()
 	if err != nil {
 		return 0, false, err
 	}

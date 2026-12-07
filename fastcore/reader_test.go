@@ -156,3 +156,85 @@ func TestOverlongNullableASCII(t *testing.T) {
 		t.Errorf("ReadNullableASCII overlong err = %v, want ErrOverlong", err)
 	}
 }
+
+func TestTryReadPrimitives(t *testing.T) {
+	r := NewReader([]byte{0x85, 0xFE, 0x80, 0x81, 0x80, 0x81, 0xFE, 0x80})
+	if v, ok := r.TryReadUint(); !ok || v != 5 {
+		t.Fatalf("TryReadUint = (%d,%v), want (5,true)", v, ok)
+	}
+	if v, ok := r.TryReadInt(); !ok || v != -2 {
+		t.Fatalf("TryReadInt = (%d,%v), want (-2,true)", v, ok)
+	}
+	if v, null, ok := r.TryReadNullableUint(); !ok || !null || v != 0 {
+		t.Fatalf("TryReadNullableUint null = (%d,%v,%v), want (0,true,true)", v, null, ok)
+	}
+	if v, null, ok := r.TryReadNullableUint(); !ok || null || v != 0 {
+		t.Fatalf("TryReadNullableUint 0 = (%d,%v,%v), want (0,false,true)", v, null, ok)
+	}
+	if v, null, ok := r.TryReadNullableInt(); !ok || !null || v != 0 {
+		t.Fatalf("TryReadNullableInt null = (%d,%v,%v), want (0,true,true)", v, null, ok)
+	}
+	if v, null, ok := r.TryReadNullableInt(); !ok || null || v != 0 {
+		t.Fatalf("TryReadNullableInt 0 = (%d,%v,%v), want (0,false,true)", v, null, ok)
+	}
+	if v, null, ok := r.TryReadNullableInt(); !ok || null || v != -2 {
+		t.Fatalf("TryReadNullableInt -2 = (%d,%v,%v), want (-2,false,true)", v, null, ok)
+	}
+	if !r.TryReadNull() {
+		t.Fatalf("TryReadNull = false, want true")
+	}
+	if r.Remaining() != 0 {
+		t.Fatalf("remaining = %d, want 0", r.Remaining())
+	}
+
+	// Multi-byte entity declines TryRead without advancing pos.
+	r.Reset([]byte{0x01, 0x82})
+	if _, ok := r.TryReadUint(); ok || r.Pos() != 0 {
+		t.Fatalf("TryReadUint multi-byte advanced: ok=%v pos=%d", ok, r.Pos())
+	}
+	if v, err := r.ReadUint(); err != nil || v != 130 {
+		t.Fatalf("ReadUint fallback = (%d,%v), want (130,nil)", v, err)
+	}
+}
+
+func TestReadPMAP64AndSkipPMAP(t *testing.T) {
+	// 1-byte, 2-byte, 3-byte, and 10-byte PMAPs match PMAP.Next for bits 0..62.
+	cases := [][]byte{
+		{0xF0},
+		{0x55, 0xAA},
+		{0x40, 0x01, 0x81},
+		{0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0xC0},
+	}
+	for _, in := range cases {
+		r1 := NewReader(in)
+		pm, err := r1.ReadPMAP(nil)
+		if err != nil {
+			t.Fatalf("ReadPMAP(%x): %v", in, err)
+		}
+		r2 := NewReader(in)
+		bits, err := r2.ReadPMAP64()
+		if err != nil {
+			t.Fatalf("ReadPMAP64(%x): %v", in, err)
+		}
+		if r2.Pos() != len(in) {
+			t.Fatalf("ReadPMAP64(%x) pos=%d, want %d", in, r2.Pos(), len(in))
+		}
+		for i := range 63 {
+			got := (bits>>(63-i))&1 == 1
+			want := pm.Next()
+			if got != want {
+				t.Fatalf("ReadPMAP64(%x) bit %d = %v, want %v", in, i, got, want)
+			}
+		}
+		r3 := NewReader(in)
+		if err := r3.SkipPMAP(); err != nil || r3.Pos() != len(in) {
+			t.Fatalf("SkipPMAP(%x) pos=%d err=%v", in, r3.Pos(), err)
+		}
+	}
+	if _, err := NewReader([]byte{0x01}).ReadPMAP64(); err != ErrEndOfStream {
+		t.Fatalf("truncated ReadPMAP64 err = %v, want ErrEndOfStream", err)
+	}
+	if err := NewReader([]byte{0x01}).SkipPMAP(); err != ErrEndOfStream {
+		t.Fatalf("truncated SkipPMAP err = %v, want ErrEndOfStream", err)
+	}
+}

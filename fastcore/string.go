@@ -94,7 +94,7 @@ func interpretASCII(data []byte, nullable bool) (b []byte, null bool, err error)
 // followed by that many raw bytes (§10.6.5). The returned slice aliases the
 // input buffer (zero-copy).
 func (r *Reader) ReadByteVector() ([]byte, error) {
-	n, err := r.readEntityUnsigned()
+	n, err := r.ReadUint()
 	if err != nil {
 		return nil, err
 	}

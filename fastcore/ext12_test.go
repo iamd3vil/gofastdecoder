@@ -60,6 +60,45 @@ func TestBitReaderSigned(t *testing.T) {
 	}
 }
 
+func TestBitReaderOverflowSpillAnd64(t *testing.T) {
+	// 10 SBIT bytes = 70 data bits: first 9 groups in shift register (63 bits),
+	// 10th group spills into data slice (7 bits = 0b1010110 = 0x56 -> 0xD6).
+	in := []byte{0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0xD6}
+	r := NewReader(in)
+	bg, err := r.ReadBitGroup(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v, err := bg.ReadBits(7); err != nil || v != 1 {
+		t.Fatalf("first 7 bits = (%d,%v), want (1,nil)", v, err)
+	}
+	if v, err := bg.ReadBits(56); err != nil || v != 1 {
+		t.Fatalf("next 56 bits = (%d,%v), want (1,nil)", v, err)
+	}
+	if v, err := bg.ReadBits(7); err != nil || v != 0x56 {
+		t.Fatalf("spill 7 bits = (%x,%v), want (56,nil)", v, err)
+	}
+	if _, err := bg.ReadBits(1); err != ErrEndOfStream {
+		t.Fatalf("past end err = %v, want ErrEndOfStream", err)
+	}
+
+	// ReadBitGroup64 on 2-byte spanning group (0x7C, 0xF6 -> 1111100 1110110).
+	r.Reset([]byte{0x7C, 0xF6})
+	bits, n, err := r.ReadBitGroup64()
+	if err != nil || n != 14 {
+		t.Fatalf("ReadBitGroup64 = (%x,%d,%v), want n=14", bits, n, err)
+	}
+	if a := (bits >> 59) & 0x1F; a != 31 {
+		t.Errorf("A = %d, want 31", a)
+	}
+	if b := (bits >> 53) & 0x3F; b != 14 {
+		t.Errorf("B = %d, want 14", b)
+	}
+	if c := (bits >> 50) & 0x07; c != 6 {
+		t.Errorf("C = %d, want 6", c)
+	}
+}
+
 func TestTimestampUTC(t *testing.T) {
 	// 1 day since epoch = 1970-01-02.
 	got := TimestampUTC(1, UnitDay)
