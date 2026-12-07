@@ -23,7 +23,7 @@ func (d *CommonDecoder) decodeCommon(r *fastcore.Reader, pm uint64, m *Common) e
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -52,7 +52,7 @@ func (d *CommonDecoder) Decode(r *fastcore.Reader, m *Common) error {
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return err
 		}
 	}
@@ -87,7 +87,7 @@ func (d *MsgDecoder) decodeMsg(r *fastcore.Reader, pm uint64, m *Msg) error {
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -109,7 +109,7 @@ func (d *MsgDecoder) decodeMsg(r *fastcore.Reader, pm uint64, m *Msg) error {
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -138,7 +138,7 @@ func (d *MsgDecoder) Decode(r *fastcore.Reader, m *Msg) error {
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return err
 		}
 	}
@@ -179,7 +179,7 @@ func (d *WrapDecoder) decodeWrap(r *fastcore.Reader, pm uint64, m *Wrap) error {
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -207,7 +207,7 @@ func (d *WrapDecoder) decodeWrapHdr(r *fastcore.Reader, m *WrapHdr) error {
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return err
 		}
 	}
@@ -215,7 +215,7 @@ func (d *WrapDecoder) decodeWrapHdr(r *fastcore.Reader, m *WrapHdr) error {
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -244,7 +244,7 @@ func (d *WrapDecoder) Decode(r *fastcore.Reader, m *Wrap) error {
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return err
 		}
 	}
@@ -306,7 +306,7 @@ func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return nil, err
 		}
 	}
@@ -315,7 +315,7 @@ func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return nil, err
 			}
 		}

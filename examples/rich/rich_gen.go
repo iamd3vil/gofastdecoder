@@ -41,7 +41,7 @@ func (d *MarketDataDecoder) decodeMarketData(r *fastcore.Reader, m *MarketData) 
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -51,7 +51,7 @@ func (d *MarketDataDecoder) decodeMarketData(r *fastcore.Reader, m *MarketData) 
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -71,14 +71,14 @@ func (d *MarketDataDecoder) decodeMarketData(r *fastcore.Reader, m *MarketData) 
 		exp, ok := r.TryReadInt()
 		if !ok {
 			var err error
-			if exp, err = r.ReadInt(); err != nil {
+			if exp, err = r.ReadIntSlow(); err != nil {
 				return err
 			}
 		}
 		mant, ok := r.TryReadInt()
 		if !ok {
 			var err error
-			if mant, err = r.ReadInt(); err != nil {
+			if mant, err = r.ReadIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -95,7 +95,7 @@ func (d *MarketDataDecoder) decodeMarketData(r *fastcore.Reader, m *MarketData) 
 			v, ok := r.TryReadUint()
 			if !ok {
 				var err error
-				if v, err = r.ReadUint(); err != nil {
+				if v, err = r.ReadUintSlow(); err != nil {
 					return err
 				}
 			}
@@ -127,7 +127,7 @@ func (d *MarketDataDecoder) decodeMarketDataStats(r *fastcore.Reader, m *MarketD
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -150,7 +150,7 @@ func (d *MarketDataDecoder) decodeMarketDataEntriesElem(r *fastcore.Reader, m *M
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -170,14 +170,14 @@ func (d *MarketDataDecoder) decodeMarketDataEntriesElem(r *fastcore.Reader, m *M
 		exp, ok := r.TryReadInt()
 		if !ok {
 			var err error
-			if exp, err = r.ReadInt(); err != nil {
+			if exp, err = r.ReadIntSlow(); err != nil {
 				return err
 			}
 		}
 		mant, ok := r.TryReadInt()
 		if !ok {
 			var err error
-			if mant, err = r.ReadInt(); err != nil {
+			if mant, err = r.ReadIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -187,7 +187,7 @@ func (d *MarketDataDecoder) decodeMarketDataEntriesElem(r *fastcore.Reader, m *M
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -253,7 +253,7 @@ func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return nil, err
 		}
 	}
@@ -262,7 +262,7 @@ func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return nil, err
 			}
 		}

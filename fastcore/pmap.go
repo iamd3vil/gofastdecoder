@@ -67,6 +67,10 @@ func (r *Reader) TryReadPMAP64() (uint64, bool) {
 	return 0, false
 }
 
+// ReadPMAP64Slow decodes a multi-byte (or empty-buffer) presence map into a
+// uint64. Generated decoders call it after TryReadPMAP64 returns ok=false.
+func (r *Reader) ReadPMAP64Slow() (uint64, error) { return r.readPMAP64Slow() }
+
 // ReadPMAP64 reads a presence-map entity and returns its first 63 data bits
 // left-aligned in a uint64 (bit 0 at bit 63; trailing absent bits are 0).
 // Any bytes past the 9th group are still consumed from the stream.

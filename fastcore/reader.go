@@ -240,14 +240,19 @@ func (r *Reader) TryReadNullableInt() (val int64, null, ok bool) {
 	return 0, false, false
 }
 
-// TryReadNull consumes a canonical single-byte NULL entity (0x80) if present.
-func (r *Reader) TryReadNull() bool {
-	if r.pos < len(r.buf) && r.buf[r.pos] == 0x80 {
-		r.pos++
-		return true
-	}
-	return false
-}
+// ReadUintSlow decodes a multi-byte (or empty-buffer) unsigned stop-bit entity.
+// Generated decoders call it after TryReadUint returns ok=false.
+func (r *Reader) ReadUintSlow() (uint64, error) { return r.readEntityUnsignedSlow() }
+
+// ReadIntSlow decodes a multi-byte (or empty-buffer) signed stop-bit entity.
+// Generated decoders call it after TryReadInt returns ok=false.
+func (r *Reader) ReadIntSlow() (int64, error) { return r.readEntitySignedSlow() }
+
+// ReadNullableUintSlow decodes a multi-byte (or empty-buffer) nullable unsigned entity.
+func (r *Reader) ReadNullableUintSlow() (uint64, bool, error) { return r.readNullableUintSlow() }
+
+// ReadNullableIntSlow decodes a multi-byte (or empty-buffer) nullable signed entity.
+func (r *Reader) ReadNullableIntSlow() (int64, bool, error) { return r.readNullableIntSlow() }
 
 // ReadUint reads a mandatory unsigned integer field (§10.6.1.2).
 func (r *Reader) ReadUint() (uint64, error) {

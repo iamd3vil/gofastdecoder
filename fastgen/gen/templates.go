@@ -61,7 +61,7 @@ func (d *{{.Recv}}Decoder) {{.Name}}(r *fastcore.Reader, m *{{.Struct}}) error {
 {{if eq .PMAPMode 1}}	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return err
 		}
 	}
@@ -90,7 +90,7 @@ func (d *{{.Name}}Decoder) Decode(r *fastcore.Reader, m *{{.Name}}) error {
 {{else if eq .PMAPMode 1}}	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return err
 		}
 	}
@@ -157,7 +157,7 @@ func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
 {{if .UsePMAP64}}	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return nil, err
 		}
 	}
@@ -166,7 +166,7 @@ func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return nil, err
 			}
 		}
@@ -336,7 +336,7 @@ fixed-width sub-field directly by shift and mask (FAST 1.2). */}}
 		bgBits, bgN, ok := r.TryReadBitGroup64()
 		if !ok {
 			var err error
-			if bgBits, bgN, err = r.ReadBitGroup64(); err != nil {
+			if bgBits, bgN, err = r.ReadBitGroup64Slow(); err != nil {
 				return err
 			}
 		}

@@ -25,7 +25,7 @@ func (d *PxDecoder) decodePx(r *fastcore.Reader, pm uint64, m *Px) error {
 		v, ok := r.TryReadInt()
 		if !ok {
 			var err error
-			if v, err = r.ReadInt(); err != nil {
+			if v, err = r.ReadIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -35,7 +35,7 @@ func (d *PxDecoder) decodePx(r *fastcore.Reader, pm uint64, m *Px) error {
 			dv, ok := r.TryReadInt()
 			if !ok {
 				var err error
-				if dv, err = r.ReadInt(); err != nil {
+				if dv, err = r.ReadIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -60,7 +60,7 @@ func (d *PxDecoder) decodePx(r *fastcore.Reader, pm uint64, m *Px) error {
 				dv, ok := r.TryReadInt()
 				if !ok {
 					var err error
-					if dv, err = r.ReadInt(); err != nil {
+					if dv, err = r.ReadIntSlow(); err != nil {
 						return err
 					}
 				}
@@ -88,7 +88,7 @@ func (d *PxDecoder) decodePx(r *fastcore.Reader, pm uint64, m *Px) error {
 					dv, ok := r.TryReadInt()
 					if !ok {
 						var err error
-						if dv, err = r.ReadInt(); err != nil {
+						if dv, err = r.ReadIntSlow(); err != nil {
 							return err
 						}
 					}
@@ -118,7 +118,7 @@ func (d *PxDecoder) Decode(r *fastcore.Reader, m *Px) error {
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return err
 		}
 	}
@@ -156,7 +156,7 @@ func (d *OptPxDecoder) decodeOptPx(r *fastcore.Reader, pm uint64, m *OptPx) erro
 		v, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableInt(); err != nil {
+			if v, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -169,7 +169,7 @@ func (d *OptPxDecoder) decodeOptPx(r *fastcore.Reader, pm uint64, m *OptPx) erro
 				v, ok := r.TryReadInt()
 				if !ok {
 					var err error
-					if v, err = r.ReadInt(); err != nil {
+					if v, err = r.ReadIntSlow(); err != nil {
 						return err
 					}
 				}
@@ -199,7 +199,7 @@ func (d *OptPxDecoder) decodeOptPx(r *fastcore.Reader, pm uint64, m *OptPx) erro
 				v, ok := r.TryReadInt()
 				if !ok {
 					var err error
-					if v, err = r.ReadInt(); err != nil {
+					if v, err = r.ReadIntSlow(); err != nil {
 						return err
 					}
 				}
@@ -231,7 +231,7 @@ func (d *OptPxDecoder) decodeOptPx(r *fastcore.Reader, pm uint64, m *OptPx) erro
 					v, ok := r.TryReadInt()
 					if !ok {
 						var err error
-						if v, err = r.ReadInt(); err != nil {
+						if v, err = r.ReadIntSlow(); err != nil {
 							return err
 						}
 					}
@@ -265,7 +265,7 @@ func (d *OptPxDecoder) Decode(r *fastcore.Reader, m *OptPx) error {
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return err
 		}
 	}
@@ -324,7 +324,7 @@ func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return nil, err
 		}
 	}
@@ -333,7 +333,7 @@ func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return nil, err
 			}
 		}

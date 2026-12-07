@@ -25,7 +25,7 @@ func (d *MDPacketHeaderDecoder) decodeMDPacketHeader(r *fastcore.Reader, m *MDPa
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -107,7 +107,7 @@ func (d *ProductStateChangeDecoder) decodeProductStateChange(r *fastcore.Reader,
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -130,7 +130,7 @@ func (d *ProductStateChangeDecoder) decodeProductStateChange(r *fastcore.Reader,
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -152,7 +152,7 @@ func (d *ProductStateChangeDecoder) decodeProductStateChange(r *fastcore.Reader,
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -174,7 +174,7 @@ func (d *ProductStateChangeDecoder) decodeProductStateChange(r *fastcore.Reader,
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -187,7 +187,7 @@ func (d *ProductStateChangeDecoder) decodeProductStateChange(r *fastcore.Reader,
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -197,7 +197,7 @@ func (d *ProductStateChangeDecoder) decodeProductStateChange(r *fastcore.Reader,
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -207,7 +207,7 @@ func (d *ProductStateChangeDecoder) decodeProductStateChange(r *fastcore.Reader,
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -224,7 +224,7 @@ func (d *ProductStateChangeDecoder) decodeProductStateChange(r *fastcore.Reader,
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -237,7 +237,7 @@ func (d *ProductStateChangeDecoder) decodeProductStateChange(r *fastcore.Reader,
 		v, ok := r.TryReadInt()
 		if !ok {
 			var err error
-			if v, err = r.ReadInt(); err != nil {
+			if v, err = r.ReadIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -247,7 +247,7 @@ func (d *ProductStateChangeDecoder) decodeProductStateChange(r *fastcore.Reader,
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -266,7 +266,7 @@ func (d *ProductStateChangeDecoder) Decode(r *fastcore.Reader, m *ProductStateCh
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return err
 		}
 	}
@@ -348,7 +348,7 @@ func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChange(r *fa
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -371,7 +371,7 @@ func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChange(r *fa
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -393,7 +393,7 @@ func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChange(r *fa
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -415,7 +415,7 @@ func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChange(r *fa
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -437,7 +437,7 @@ func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChange(r *fa
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -450,7 +450,7 @@ func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChange(r *fa
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -479,7 +479,7 @@ func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChange(r *fa
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -492,7 +492,7 @@ func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChange(r *fa
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -505,7 +505,7 @@ func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChange(r *fa
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -519,7 +519,7 @@ func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChange(r *fa
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -533,7 +533,7 @@ func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChange(r *fa
 		dv, ok := r.TryReadInt()
 		if !ok {
 			var err error
-			if dv, err = r.ReadInt(); err != nil {
+			if dv, err = r.ReadIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -554,7 +554,7 @@ func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChange(r *fa
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -574,7 +574,7 @@ func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChange(r *fa
 			v, ok := r.TryReadUint()
 			if !ok {
 				var err error
-				if v, err = r.ReadUint(); err != nil {
+				if v, err = r.ReadUintSlow(); err != nil {
 					return err
 				}
 			}
@@ -607,7 +607,7 @@ func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChange(r *fa
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -622,7 +622,7 @@ func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChangeSecMas
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return err
 		}
 	}
@@ -634,7 +634,7 @@ func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChangeSecMas
 		v, ok := r.TryReadInt()
 		if !ok {
 			var err error
-			if v, err = r.ReadInt(); err != nil {
+			if v, err = r.ReadIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -646,7 +646,7 @@ func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChangeSecMas
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -659,7 +659,7 @@ func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChangeSecMas
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -688,7 +688,7 @@ func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChangeSecMas
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -701,7 +701,7 @@ func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChangeSecMas
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -715,7 +715,7 @@ func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChangeSecMas
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -729,7 +729,7 @@ func (d *MassInstrumentStateChangeDecoder) decodeMassInstrumentStateChangeSecMas
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -764,7 +764,7 @@ func (d *MassInstrumentStateChangeDecoder) Decode(r *fastcore.Reader, m *MassIns
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return err
 		}
 	}
@@ -833,7 +833,7 @@ func (d *InstrumentStateChangeDecoder) decodeInstrumentStateChange(r *fastcore.R
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -856,7 +856,7 @@ func (d *InstrumentStateChangeDecoder) decodeInstrumentStateChange(r *fastcore.R
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -878,7 +878,7 @@ func (d *InstrumentStateChangeDecoder) decodeInstrumentStateChange(r *fastcore.R
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -900,7 +900,7 @@ func (d *InstrumentStateChangeDecoder) decodeInstrumentStateChange(r *fastcore.R
 		v, ok := r.TryReadInt()
 		if !ok {
 			var err error
-			if v, err = r.ReadInt(); err != nil {
+			if v, err = r.ReadIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -912,7 +912,7 @@ func (d *InstrumentStateChangeDecoder) decodeInstrumentStateChange(r *fastcore.R
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -925,7 +925,7 @@ func (d *InstrumentStateChangeDecoder) decodeInstrumentStateChange(r *fastcore.R
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -954,7 +954,7 @@ func (d *InstrumentStateChangeDecoder) decodeInstrumentStateChange(r *fastcore.R
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -967,7 +967,7 @@ func (d *InstrumentStateChangeDecoder) decodeInstrumentStateChange(r *fastcore.R
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -980,7 +980,7 @@ func (d *InstrumentStateChangeDecoder) decodeInstrumentStateChange(r *fastcore.R
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -1009,7 +1009,7 @@ func (d *InstrumentStateChangeDecoder) decodeInstrumentStateChange(r *fastcore.R
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -1038,7 +1038,7 @@ func (d *InstrumentStateChangeDecoder) decodeInstrumentStateChange(r *fastcore.R
 		dv, ok := r.TryReadInt()
 		if !ok {
 			var err error
-			if dv, err = r.ReadInt(); err != nil {
+			if dv, err = r.ReadIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -1059,7 +1059,7 @@ func (d *InstrumentStateChangeDecoder) decodeInstrumentStateChange(r *fastcore.R
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -1082,7 +1082,7 @@ func (d *InstrumentStateChangeDecoder) Decode(r *fastcore.Reader, m *InstrumentS
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return err
 		}
 	}
@@ -1206,7 +1206,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncremental(r *fastcore.Reader, pm 
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -1229,7 +1229,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncremental(r *fastcore.Reader, pm 
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -1251,7 +1251,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncremental(r *fastcore.Reader, pm 
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -1276,7 +1276,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncremental(r *fastcore.Reader, pm 
 			v, ok := r.TryReadUint()
 			if !ok {
 				var err error
-				if v, err = r.ReadUint(); err != nil {
+				if v, err = r.ReadUintSlow(); err != nil {
 					return err
 				}
 			}
@@ -1307,7 +1307,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElem(r *fastcore
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return err
 		}
 	}
@@ -1325,7 +1325,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElem(r *fastcore
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -1338,7 +1338,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElem(r *fastcore
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -1360,7 +1360,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElem(r *fastcore
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -1382,7 +1382,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElem(r *fastcore
 		v, ok := r.TryReadInt()
 		if !ok {
 			var err error
-			if v, err = r.ReadInt(); err != nil {
+			if v, err = r.ReadIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -1402,11 +1402,11 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElem(r *fastcore
 	pm <<= 1
 	m.SecurityIDSource = "M"
 
-	if !r.TryReadNull() {
+	{
 		dExp, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if dExp, null, err = r.ReadNullableInt(); err != nil {
+			if dExp, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -1414,7 +1414,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElem(r *fastcore
 			dMant, ok := r.TryReadInt()
 			if !ok {
 				var err error
-				if dMant, err = r.ReadInt(); err != nil {
+				if dMant, err = r.ReadIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -1435,11 +1435,11 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElem(r *fastcore
 			m.HasMDEntryPx = true
 		}
 	}
-	if !r.TryReadNull() {
+	{
 		dExp, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if dExp, null, err = r.ReadNullableInt(); err != nil {
+			if dExp, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -1447,7 +1447,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElem(r *fastcore
 			dMant, ok := r.TryReadInt()
 			if !ok {
 				var err error
-				if dMant, err = r.ReadInt(); err != nil {
+				if dMant, err = r.ReadIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -1468,11 +1468,11 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElem(r *fastcore
 			m.HasMDEntrySize = true
 		}
 	}
-	if !r.TryReadNull() {
+	{
 		dv, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if dv, null, err = r.ReadNullableInt(); err != nil {
+			if dv, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -1496,7 +1496,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElem(r *fastcore
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -1509,7 +1509,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElem(r *fastcore
 		v, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableInt(); err != nil {
+			if v, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -1538,7 +1538,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElem(r *fastcore
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -1551,7 +1551,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElem(r *fastcore
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -1560,11 +1560,11 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElem(r *fastcore
 			m.HasQuoteCondition = true
 		}
 	}
-	if !r.TryReadNull() {
+	{
 		dExp, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if dExp, null, err = r.ReadNullableInt(); err != nil {
+			if dExp, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -1572,7 +1572,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElem(r *fastcore
 			dMant, ok := r.TryReadInt()
 			if !ok {
 				var err error
-				if dMant, err = r.ReadInt(); err != nil {
+				if dMant, err = r.ReadIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -1593,11 +1593,11 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElem(r *fastcore
 			m.HasTotalBuyQuantity = true
 		}
 	}
-	if !r.TryReadNull() {
+	{
 		dExp, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if dExp, null, err = r.ReadNullableInt(); err != nil {
+			if dExp, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -1605,7 +1605,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElem(r *fastcore
 			dMant, ok := r.TryReadInt()
 			if !ok {
 				var err error
-				if dMant, err = r.ReadInt(); err != nil {
+				if dMant, err = r.ReadIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -1640,7 +1640,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElemTradeEntryGr
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return err
 		}
 	}
@@ -1664,7 +1664,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElemTradeEntryGr
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -1677,7 +1677,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElemTradeEntryGr
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -1694,7 +1694,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElemTradeEntryGr
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -1711,7 +1711,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElemTradeEntryGr
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -1728,7 +1728,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElemTradeEntryGr
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -1745,7 +1745,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElemTradeEntryGr
 		v, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableInt(); err != nil {
+			if v, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -1758,7 +1758,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElemTradeEntryGr
 		v, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableInt(); err != nil {
+			if v, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -1771,7 +1771,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElemTradeEntryGr
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -1784,7 +1784,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElemTradeEntryGr
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -1797,7 +1797,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElemTradeEntryGr
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -1810,7 +1810,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElemTradeEntryGr
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -1819,11 +1819,11 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElemTradeEntryGr
 			m.HasTotalNumOfTrades = true
 		}
 	}
-	if !r.TryReadNull() {
+	{
 		exp, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if exp, null, err = r.ReadNullableInt(); err != nil {
+			if exp, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -1831,7 +1831,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElemTradeEntryGr
 			mant, ok := r.TryReadInt()
 			if !ok {
 				var err error
-				if mant, err = r.ReadInt(); err != nil {
+				if mant, err = r.ReadIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -1839,11 +1839,11 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElemTradeEntryGr
 			m.HasRestingCxlQty = true
 		}
 	}
-	if !r.TryReadNull() {
+	{
 		dv, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if dv, null, err = r.ReadNullableInt(); err != nil {
+			if dv, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -1863,11 +1863,11 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElemTradeEntryGr
 			m.HasMDEntryID = true
 		}
 	}
-	if !r.TryReadNull() {
+	{
 		dExp, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if dExp, null, err = r.ReadNullableInt(); err != nil {
+			if dExp, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -1875,7 +1875,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElemTradeEntryGr
 			dMant, ok := r.TryReadInt()
 			if !ok {
 				var err error
-				if dMant, err = r.ReadInt(); err != nil {
+				if dMant, err = r.ReadIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -1896,11 +1896,11 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElemTradeEntryGr
 			m.HasTotalTradedValue = true
 		}
 	}
-	if !r.TryReadNull() {
+	{
 		dExp, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if dExp, null, err = r.ReadNullableInt(); err != nil {
+			if dExp, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -1908,7 +1908,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElemTradeEntryGr
 			dMant, ok := r.TryReadInt()
 			if !ok {
 				var err error
-				if dMant, err = r.ReadInt(); err != nil {
+				if dMant, err = r.ReadIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -1929,11 +1929,11 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElemTradeEntryGr
 			m.HasAverageTradedPrice = true
 		}
 	}
-	if !r.TryReadNull() {
+	{
 		exp, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if exp, null, err = r.ReadNullableInt(); err != nil {
+			if exp, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -1941,7 +1941,7 @@ func (d *DepthIncrementalDecoder) decodeDepthIncrementalMDIncGrpElemTradeEntryGr
 			mant, ok := r.TryReadInt()
 			if !ok {
 				var err error
-				if mant, err = r.ReadInt(); err != nil {
+				if mant, err = r.ReadIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -1959,7 +1959,7 @@ func (d *DepthIncrementalDecoder) Decode(r *fastcore.Reader, m *DepthIncremental
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return err
 		}
 	}
@@ -2048,7 +2048,7 @@ func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdate(r *fastco
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -2071,7 +2071,7 @@ func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdate(r *fastco
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -2095,7 +2095,7 @@ func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdate(r *fastco
 		v, ok := r.TryReadInt()
 		if !ok {
 			var err error
-			if v, err = r.ReadInt(); err != nil {
+			if v, err = r.ReadIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -2119,7 +2119,7 @@ func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdate(r *fastco
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -2132,7 +2132,7 @@ func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdate(r *fastco
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -2154,7 +2154,7 @@ func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdate(r *fastco
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -2171,7 +2171,7 @@ func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdate(r *fastco
 			v, ok := r.TryReadUint()
 			if !ok {
 				var err error
-				if v, err = r.ReadUint(); err != nil {
+				if v, err = r.ReadUintSlow(); err != nil {
 					return err
 				}
 			}
@@ -2218,7 +2218,7 @@ func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdate(r *fastco
 		v, ok := r.TryReadInt()
 		if !ok {
 			var err error
-			if v, err = r.ReadInt(); err != nil {
+			if v, err = r.ReadIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -2230,7 +2230,7 @@ func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdateInstrmtLeg
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return err
 		}
 	}
@@ -2239,7 +2239,7 @@ func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdateInstrmtLeg
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -2261,7 +2261,7 @@ func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdateInstrmtLeg
 		v, ok := r.TryReadInt()
 		if !ok {
 			var err error
-			if v, err = r.ReadInt(); err != nil {
+			if v, err = r.ReadIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -2273,7 +2273,7 @@ func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdateInstrmtLeg
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -2286,7 +2286,7 @@ func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdateInstrmtLeg
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -2296,7 +2296,7 @@ func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdateInstrmtLeg
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -2314,11 +2314,11 @@ func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdateInstrmtLeg
 		}
 	}
 	pm <<= 1
-	if !r.TryReadNull() {
+	{
 		exp, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if exp, null, err = r.ReadNullableInt(); err != nil {
+			if exp, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -2326,7 +2326,7 @@ func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdateInstrmtLeg
 			mant, ok := r.TryReadInt()
 			if !ok {
 				var err error
-				if mant, err = r.ReadInt(); err != nil {
+				if mant, err = r.ReadIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -2340,7 +2340,7 @@ func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdateMarketSegm
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return err
 		}
 	}
@@ -2348,7 +2348,7 @@ func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdateMarketSegm
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -2370,7 +2370,7 @@ func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdateMarketSegm
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -2386,7 +2386,7 @@ func (d *ComplexInstrumentUpdateDecoder) Decode(r *fastcore.Reader, m *ComplexIn
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return err
 		}
 	}
@@ -2447,7 +2447,7 @@ func (d *QuoteRequestDecoder) decodeQuoteRequest(r *fastcore.Reader, pm uint64, 
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -2470,7 +2470,7 @@ func (d *QuoteRequestDecoder) decodeQuoteRequest(r *fastcore.Reader, pm uint64, 
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -2492,7 +2492,7 @@ func (d *QuoteRequestDecoder) decodeQuoteRequest(r *fastcore.Reader, pm uint64, 
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -2534,7 +2534,7 @@ func (d *QuoteRequestDecoder) decodeQuoteRequestQuotReqGrpElem(r *fastcore.Reade
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return err
 		}
 	}
@@ -2544,7 +2544,7 @@ func (d *QuoteRequestDecoder) decodeQuoteRequestQuotReqGrpElem(r *fastcore.Reade
 		v, ok := r.TryReadInt()
 		if !ok {
 			var err error
-			if v, err = r.ReadInt(); err != nil {
+			if v, err = r.ReadIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -2568,7 +2568,7 @@ func (d *QuoteRequestDecoder) decodeQuoteRequestQuotReqGrpElem(r *fastcore.Reade
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -2593,11 +2593,11 @@ func (d *QuoteRequestDecoder) decodeQuoteRequestQuotReqGrpElem(r *fastcore.Reade
 		}
 	}
 	pm <<= 1
-	if !r.TryReadNull() {
+	{
 		dExp, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if dExp, null, err = r.ReadNullableInt(); err != nil {
+			if dExp, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -2605,7 +2605,7 @@ func (d *QuoteRequestDecoder) decodeQuoteRequestQuotReqGrpElem(r *fastcore.Reade
 			dMant, ok := r.TryReadInt()
 			if !ok {
 				var err error
-				if dMant, err = r.ReadInt(); err != nil {
+				if dMant, err = r.ReadIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -2630,7 +2630,7 @@ func (d *QuoteRequestDecoder) decodeQuoteRequestQuotReqGrpElem(r *fastcore.Reade
 		v, ok := r.TryReadInt()
 		if !ok {
 			var err error
-			if v, err = r.ReadInt(); err != nil {
+			if v, err = r.ReadIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -2658,7 +2658,7 @@ func (d *QuoteRequestDecoder) Decode(r *fastcore.Reader, m *QuoteRequest) error 
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return err
 		}
 	}
@@ -2721,7 +2721,7 @@ func (d *CrossRequestDecoder) decodeCrossRequest(r *fastcore.Reader, pm uint64, 
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -2744,7 +2744,7 @@ func (d *CrossRequestDecoder) decodeCrossRequest(r *fastcore.Reader, pm uint64, 
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -2754,7 +2754,7 @@ func (d *CrossRequestDecoder) decodeCrossRequest(r *fastcore.Reader, pm uint64, 
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -2764,7 +2764,7 @@ func (d *CrossRequestDecoder) decodeCrossRequest(r *fastcore.Reader, pm uint64, 
 		v, ok := r.TryReadInt()
 		if !ok {
 			var err error
-			if v, err = r.ReadInt(); err != nil {
+			if v, err = r.ReadIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -2772,11 +2772,11 @@ func (d *CrossRequestDecoder) decodeCrossRequest(r *fastcore.Reader, pm uint64, 
 	}
 	m.SecurityIDSource = "M"
 
-	if !r.TryReadNull() {
+	{
 		exp, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if exp, null, err = r.ReadNullableInt(); err != nil {
+			if exp, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -2784,7 +2784,7 @@ func (d *CrossRequestDecoder) decodeCrossRequest(r *fastcore.Reader, pm uint64, 
 			mant, ok := r.TryReadInt()
 			if !ok {
 				var err error
-				if mant, err = r.ReadInt(); err != nil {
+				if mant, err = r.ReadIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -2796,7 +2796,7 @@ func (d *CrossRequestDecoder) decodeCrossRequest(r *fastcore.Reader, pm uint64, 
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -2821,11 +2821,11 @@ func (d *CrossRequestDecoder) decodeCrossRequest(r *fastcore.Reader, pm uint64, 
 			m.CrossRequestSideGrp = m.CrossRequestSideGrp[:0]
 		}
 	}
-	if !r.TryReadNull() {
+	{
 		exp, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if exp, null, err = r.ReadNullableInt(); err != nil {
+			if exp, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -2833,7 +2833,7 @@ func (d *CrossRequestDecoder) decodeCrossRequest(r *fastcore.Reader, pm uint64, 
 			mant, ok := r.TryReadInt()
 			if !ok {
 				var err error
-				if mant, err = r.ReadInt(); err != nil {
+				if mant, err = r.ReadIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -2845,7 +2845,7 @@ func (d *CrossRequestDecoder) decodeCrossRequest(r *fastcore.Reader, pm uint64, 
 		v, ok := r.TryReadInt()
 		if !ok {
 			var err error
-			if v, err = r.ReadInt(); err != nil {
+			if v, err = r.ReadIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -2857,7 +2857,7 @@ func (d *CrossRequestDecoder) decodeCrossRequestCrossRequestSideGrpElem(r *fastc
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return err
 		}
 	}
@@ -2866,7 +2866,7 @@ func (d *CrossRequestDecoder) decodeCrossRequestCrossRequestSideGrpElem(r *fastc
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -2903,7 +2903,7 @@ func (d *CrossRequestDecoder) Decode(r *fastcore.Reader, m *CrossRequest) error 
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return err
 		}
 	}
@@ -3041,7 +3041,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshot(r *fastcore.Reader, pm uint64
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -3071,7 +3071,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshot(r *fastcore.Reader, pm uint64
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -3093,7 +3093,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshot(r *fastcore.Reader, pm uint64
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -3123,7 +3123,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshot(r *fastcore.Reader, pm uint64
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -3152,7 +3152,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshot(r *fastcore.Reader, pm uint64
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -3174,7 +3174,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshot(r *fastcore.Reader, pm uint64
 		dv, ok := r.TryReadInt()
 		if !ok {
 			var err error
-			if dv, err = r.ReadInt(); err != nil {
+			if dv, err = r.ReadIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -3197,7 +3197,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshot(r *fastcore.Reader, pm uint64
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -3219,7 +3219,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshot(r *fastcore.Reader, pm uint64
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -3232,7 +3232,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshot(r *fastcore.Reader, pm uint64
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -3245,7 +3245,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshot(r *fastcore.Reader, pm uint64
 		dv, ok := r.TryReadInt()
 		if !ok {
 			var err error
-			if dv, err = r.ReadInt(); err != nil {
+			if dv, err = r.ReadIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -3262,11 +3262,11 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshot(r *fastcore.Reader, pm uint64
 		d.s_DepthSnapshotLastUpdateTime.State, d.s_DepthSnapshotLastUpdateTime.Val = fastcore.Assigned, v
 		m.LastUpdateTime = time.Unix(0, v).UTC()
 	}
-	if !r.TryReadNull() {
+	{
 		dExp, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if dExp, null, err = r.ReadNullableInt(); err != nil {
+			if dExp, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -3274,7 +3274,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshot(r *fastcore.Reader, pm uint64
 			dMant, ok := r.TryReadInt()
 			if !ok {
 				var err error
-				if dMant, err = r.ReadInt(); err != nil {
+				if dMant, err = r.ReadIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -3295,11 +3295,11 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshot(r *fastcore.Reader, pm uint64
 			m.HasTotalBuyQuantity = true
 		}
 	}
-	if !r.TryReadNull() {
+	{
 		dExp, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if dExp, null, err = r.ReadNullableInt(); err != nil {
+			if dExp, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -3307,7 +3307,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshot(r *fastcore.Reader, pm uint64
 			dMant, ok := r.TryReadInt()
 			if !ok {
 				var err error
-				if dMant, err = r.ReadInt(); err != nil {
+				if dMant, err = r.ReadIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -3335,7 +3335,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshot(r *fastcore.Reader, pm uint64
 			v, ok := r.TryReadUint()
 			if !ok {
 				var err error
-				if v, err = r.ReadUint(); err != nil {
+				if v, err = r.ReadUintSlow(); err != nil {
 					return err
 				}
 			}
@@ -3370,7 +3370,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return err
 		}
 	}
@@ -3403,7 +3403,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -3416,7 +3416,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -3438,7 +3438,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -3467,7 +3467,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -3497,7 +3497,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 			v, null, ok := r.TryReadNullableUint()
 			if !ok {
 				var err error
-				if v, null, err = r.ReadNullableUint(); err != nil {
+				if v, null, err = r.ReadNullableUintSlow(); err != nil {
 					return err
 				}
 			}
@@ -3511,7 +3511,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 			v, null, ok := r.TryReadNullableUint()
 			if !ok {
 				var err error
-				if v, null, err = r.ReadNullableUint(); err != nil {
+				if v, null, err = r.ReadNullableUintSlow(); err != nil {
 					return err
 				}
 			}
@@ -3525,7 +3525,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 			v, null, ok := r.TryReadNullableUint()
 			if !ok {
 				var err error
-				if v, null, err = r.ReadNullableUint(); err != nil {
+				if v, null, err = r.ReadNullableUintSlow(); err != nil {
 					return err
 				}
 			}
@@ -3539,7 +3539,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 			v, null, ok := r.TryReadNullableUint()
 			if !ok {
 				var err error
-				if v, null, err = r.ReadNullableUint(); err != nil {
+				if v, null, err = r.ReadNullableUintSlow(); err != nil {
 					return err
 				}
 			}
@@ -3553,7 +3553,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 			v, null, ok := r.TryReadNullableUint()
 			if !ok {
 				var err error
-				if v, null, err = r.ReadNullableUint(); err != nil {
+				if v, null, err = r.ReadNullableUintSlow(); err != nil {
 					return err
 				}
 			}
@@ -3567,7 +3567,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 			v, null, ok := r.TryReadNullableUint()
 			if !ok {
 				var err error
-				if v, null, err = r.ReadNullableUint(); err != nil {
+				if v, null, err = r.ReadNullableUintSlow(); err != nil {
 					return err
 				}
 			}
@@ -3581,7 +3581,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 			v, null, ok := r.TryReadNullableUint()
 			if !ok {
 				var err error
-				if v, null, err = r.ReadNullableUint(); err != nil {
+				if v, null, err = r.ReadNullableUintSlow(); err != nil {
 					return err
 				}
 			}
@@ -3595,7 +3595,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 			v, null, ok := r.TryReadNullableUint()
 			if !ok {
 				var err error
-				if v, null, err = r.ReadNullableUint(); err != nil {
+				if v, null, err = r.ReadNullableUintSlow(); err != nil {
 					return err
 				}
 			}
@@ -3609,7 +3609,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 			v, null, ok := r.TryReadNullableUint()
 			if !ok {
 				var err error
-				if v, null, err = r.ReadNullableUint(); err != nil {
+				if v, null, err = r.ReadNullableUintSlow(); err != nil {
 					return err
 				}
 			}
@@ -3623,7 +3623,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 			v, null, ok := r.TryReadNullableUint()
 			if !ok {
 				var err error
-				if v, null, err = r.ReadNullableUint(); err != nil {
+				if v, null, err = r.ReadNullableUintSlow(); err != nil {
 					return err
 				}
 			}
@@ -3637,7 +3637,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 			v, null, ok := r.TryReadNullableUint()
 			if !ok {
 				var err error
-				if v, null, err = r.ReadNullableUint(); err != nil {
+				if v, null, err = r.ReadNullableUintSlow(); err != nil {
 					return err
 				}
 			}
@@ -3651,7 +3651,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 			v, null, ok := r.TryReadNullableUint()
 			if !ok {
 				var err error
-				if v, null, err = r.ReadNullableUint(); err != nil {
+				if v, null, err = r.ReadNullableUintSlow(); err != nil {
 					return err
 				}
 			}
@@ -3665,7 +3665,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 			v, null, ok := r.TryReadNullableUint()
 			if !ok {
 				var err error
-				if v, null, err = r.ReadNullableUint(); err != nil {
+				if v, null, err = r.ReadNullableUintSlow(); err != nil {
 					return err
 				}
 			}
@@ -3682,7 +3682,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -3707,11 +3707,11 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 		}
 	}
 	pm <<= 1
-	if !r.TryReadNull() {
+	{
 		dExp, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if dExp, null, err = r.ReadNullableInt(); err != nil {
+			if dExp, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -3719,7 +3719,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 			dMant, ok := r.TryReadInt()
 			if !ok {
 				var err error
-				if dMant, err = r.ReadInt(); err != nil {
+				if dMant, err = r.ReadIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -3740,11 +3740,11 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 			m.HasMDEntryPx = true
 		}
 	}
-	if !r.TryReadNull() {
+	{
 		dExp, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if dExp, null, err = r.ReadNullableInt(); err != nil {
+			if dExp, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -3752,7 +3752,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 			dMant, ok := r.TryReadInt()
 			if !ok {
 				var err error
-				if dMant, err = r.ReadInt(); err != nil {
+				if dMant, err = r.ReadIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -3773,11 +3773,11 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 			m.HasMDEntrySize = true
 		}
 	}
-	if !r.TryReadNull() {
+	{
 		dv, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if dv, null, err = r.ReadNullableInt(); err != nil {
+			if dv, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -3801,7 +3801,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -3827,11 +3827,11 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 		}
 	}
 	pm <<= 1
-	if !r.TryReadNull() {
+	{
 		dv, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if dv, null, err = r.ReadNullableInt(); err != nil {
+			if dv, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -3852,11 +3852,11 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 		}
 	}
 	if pm >= 1<<63 {
-		if !r.TryReadNull() {
+		{
 			exp, null, ok := r.TryReadNullableInt()
 			if !ok {
 				var err error
-				if exp, null, err = r.ReadNullableInt(); err != nil {
+				if exp, null, err = r.ReadNullableIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -3864,7 +3864,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 				mant, ok := r.TryReadInt()
 				if !ok {
 					var err error
-					if mant, err = r.ReadInt(); err != nil {
+					if mant, err = r.ReadIntSlow(); err != nil {
 						return err
 					}
 				}
@@ -3874,11 +3874,11 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 		}
 	}
 	pm <<= 1
-	if !r.TryReadNull() {
+	{
 		dExp, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if dExp, null, err = r.ReadNullableInt(); err != nil {
+			if dExp, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -3886,7 +3886,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 			dMant, ok := r.TryReadInt()
 			if !ok {
 				var err error
-				if dMant, err = r.ReadInt(); err != nil {
+				if dMant, err = r.ReadIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -3907,11 +3907,11 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 			m.HasTotalTradedValue = true
 		}
 	}
-	if !r.TryReadNull() {
+	{
 		dExp, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if dExp, null, err = r.ReadNullableInt(); err != nil {
+			if dExp, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -3919,7 +3919,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 			dMant, ok := r.TryReadInt()
 			if !ok {
 				var err error
-				if dMant, err = r.ReadInt(); err != nil {
+				if dMant, err = r.ReadIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -3944,7 +3944,7 @@ func (d *DepthSnapshotDecoder) decodeDepthSnapshotMDSshGrpElem(r *fastcore.Reade
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -3964,7 +3964,7 @@ func (d *DepthSnapshotDecoder) Decode(r *fastcore.Reader, m *DepthSnapshot) erro
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return err
 		}
 	}
@@ -4070,7 +4070,7 @@ func (d *IndexStatsDecoder) decodeIndexStats(r *fastcore.Reader, pm uint64, m *I
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -4100,7 +4100,7 @@ func (d *IndexStatsDecoder) decodeIndexStats(r *fastcore.Reader, pm uint64, m *I
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -4122,7 +4122,7 @@ func (d *IndexStatsDecoder) decodeIndexStats(r *fastcore.Reader, pm uint64, m *I
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -4147,11 +4147,11 @@ func (d *IndexStatsDecoder) decodeIndexStats(r *fastcore.Reader, pm uint64, m *I
 		}
 	}
 	pm <<= 1
-	if !r.TryReadNull() {
+	{
 		dExp, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if dExp, null, err = r.ReadNullableInt(); err != nil {
+			if dExp, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -4159,7 +4159,7 @@ func (d *IndexStatsDecoder) decodeIndexStats(r *fastcore.Reader, pm uint64, m *I
 			dMant, ok := r.TryReadInt()
 			if !ok {
 				var err error
-				if dMant, err = r.ReadInt(); err != nil {
+				if dMant, err = r.ReadIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -4180,11 +4180,11 @@ func (d *IndexStatsDecoder) decodeIndexStats(r *fastcore.Reader, pm uint64, m *I
 			m.HasIndexHigh = true
 		}
 	}
-	if !r.TryReadNull() {
+	{
 		dExp, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if dExp, null, err = r.ReadNullableInt(); err != nil {
+			if dExp, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -4192,7 +4192,7 @@ func (d *IndexStatsDecoder) decodeIndexStats(r *fastcore.Reader, pm uint64, m *I
 			dMant, ok := r.TryReadInt()
 			if !ok {
 				var err error
-				if dMant, err = r.ReadInt(); err != nil {
+				if dMant, err = r.ReadIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -4213,11 +4213,11 @@ func (d *IndexStatsDecoder) decodeIndexStats(r *fastcore.Reader, pm uint64, m *I
 			m.HasIndexLow = true
 		}
 	}
-	if !r.TryReadNull() {
+	{
 		dExp, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if dExp, null, err = r.ReadNullableInt(); err != nil {
+			if dExp, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -4225,7 +4225,7 @@ func (d *IndexStatsDecoder) decodeIndexStats(r *fastcore.Reader, pm uint64, m *I
 			dMant, ok := r.TryReadInt()
 			if !ok {
 				var err error
-				if dMant, err = r.ReadInt(); err != nil {
+				if dMant, err = r.ReadIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -4246,11 +4246,11 @@ func (d *IndexStatsDecoder) decodeIndexStats(r *fastcore.Reader, pm uint64, m *I
 			m.HasIndexOpen = true
 		}
 	}
-	if !r.TryReadNull() {
+	{
 		dExp, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if dExp, null, err = r.ReadNullableInt(); err != nil {
+			if dExp, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -4258,7 +4258,7 @@ func (d *IndexStatsDecoder) decodeIndexStats(r *fastcore.Reader, pm uint64, m *I
 			dMant, ok := r.TryReadInt()
 			if !ok {
 				var err error
-				if dMant, err = r.ReadInt(); err != nil {
+				if dMant, err = r.ReadIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -4279,11 +4279,11 @@ func (d *IndexStatsDecoder) decodeIndexStats(r *fastcore.Reader, pm uint64, m *I
 			m.HasIndexClose = true
 		}
 	}
-	if !r.TryReadNull() {
+	{
 		dExp, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if dExp, null, err = r.ReadNullableInt(); err != nil {
+			if dExp, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -4291,7 +4291,7 @@ func (d *IndexStatsDecoder) decodeIndexStats(r *fastcore.Reader, pm uint64, m *I
 			dMant, ok := r.TryReadInt()
 			if !ok {
 				var err error
-				if dMant, err = r.ReadInt(); err != nil {
+				if dMant, err = r.ReadIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -4312,11 +4312,11 @@ func (d *IndexStatsDecoder) decodeIndexStats(r *fastcore.Reader, pm uint64, m *I
 			m.HasIndexValue = true
 		}
 	}
-	if !r.TryReadNull() {
+	{
 		dExp, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if dExp, null, err = r.ReadNullableInt(); err != nil {
+			if dExp, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -4324,7 +4324,7 @@ func (d *IndexStatsDecoder) decodeIndexStats(r *fastcore.Reader, pm uint64, m *I
 			dMant, ok := r.TryReadInt()
 			if !ok {
 				var err error
-				if dMant, err = r.ReadInt(); err != nil {
+				if dMant, err = r.ReadIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -4345,11 +4345,11 @@ func (d *IndexStatsDecoder) decodeIndexStats(r *fastcore.Reader, pm uint64, m *I
 			m.HasIndexLifeHigh = true
 		}
 	}
-	if !r.TryReadNull() {
+	{
 		dExp, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if dExp, null, err = r.ReadNullableInt(); err != nil {
+			if dExp, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -4357,7 +4357,7 @@ func (d *IndexStatsDecoder) decodeIndexStats(r *fastcore.Reader, pm uint64, m *I
 			dMant, ok := r.TryReadInt()
 			if !ok {
 				var err error
-				if dMant, err = r.ReadInt(); err != nil {
+				if dMant, err = r.ReadIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -4378,11 +4378,11 @@ func (d *IndexStatsDecoder) decodeIndexStats(r *fastcore.Reader, pm uint64, m *I
 			m.HasIndexLifeLow = true
 		}
 	}
-	if !r.TryReadNull() {
+	{
 		dExp, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if dExp, null, err = r.ReadNullableInt(); err != nil {
+			if dExp, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -4390,7 +4390,7 @@ func (d *IndexStatsDecoder) decodeIndexStats(r *fastcore.Reader, pm uint64, m *I
 			dMant, ok := r.TryReadInt()
 			if !ok {
 				var err error
-				if dMant, err = r.ReadInt(); err != nil {
+				if dMant, err = r.ReadIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -4411,11 +4411,11 @@ func (d *IndexStatsDecoder) decodeIndexStats(r *fastcore.Reader, pm uint64, m *I
 			m.HasIndex52WeekHigh = true
 		}
 	}
-	if !r.TryReadNull() {
+	{
 		dExp, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if dExp, null, err = r.ReadNullableInt(); err != nil {
+			if dExp, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -4423,7 +4423,7 @@ func (d *IndexStatsDecoder) decodeIndexStats(r *fastcore.Reader, pm uint64, m *I
 			dMant, ok := r.TryReadInt()
 			if !ok {
 				var err error
-				if dMant, err = r.ReadInt(); err != nil {
+				if dMant, err = r.ReadIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -4448,7 +4448,7 @@ func (d *IndexStatsDecoder) decodeIndexStats(r *fastcore.Reader, pm uint64, m *I
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -4477,7 +4477,7 @@ func (d *IndexStatsDecoder) decodeIndexStats(r *fastcore.Reader, pm uint64, m *I
 		dv, ok := r.TryReadInt()
 		if !ok {
 			var err error
-			if dv, err = r.ReadInt(); err != nil {
+			if dv, err = r.ReadIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -4504,7 +4504,7 @@ func (d *IndexStatsDecoder) Decode(r *fastcore.Reader, m *IndexStats) error {
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return err
 		}
 	}
@@ -4584,7 +4584,7 @@ func (d *TopOfBookImpliedDecoder) decodeTopOfBookImplied(r *fastcore.Reader, pm 
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -4607,7 +4607,7 @@ func (d *TopOfBookImpliedDecoder) decodeTopOfBookImplied(r *fastcore.Reader, pm 
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -4629,7 +4629,7 @@ func (d *TopOfBookImpliedDecoder) decodeTopOfBookImplied(r *fastcore.Reader, pm 
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -4654,7 +4654,7 @@ func (d *TopOfBookImpliedDecoder) decodeTopOfBookImplied(r *fastcore.Reader, pm 
 			v, ok := r.TryReadUint()
 			if !ok {
 				var err error
-				if v, err = r.ReadUint(); err != nil {
+				if v, err = r.ReadUintSlow(); err != nil {
 					return err
 				}
 			}
@@ -4685,7 +4685,7 @@ func (d *TopOfBookImpliedDecoder) decodeTopOfBookImpliedMDIncGrpElem(r *fastcore
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return err
 		}
 	}
@@ -4697,7 +4697,7 @@ func (d *TopOfBookImpliedDecoder) decodeTopOfBookImpliedMDIncGrpElem(r *fastcore
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -4719,7 +4719,7 @@ func (d *TopOfBookImpliedDecoder) decodeTopOfBookImpliedMDIncGrpElem(r *fastcore
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -4743,7 +4743,7 @@ func (d *TopOfBookImpliedDecoder) decodeTopOfBookImpliedMDIncGrpElem(r *fastcore
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -4765,7 +4765,7 @@ func (d *TopOfBookImpliedDecoder) decodeTopOfBookImpliedMDIncGrpElem(r *fastcore
 		v, ok := r.TryReadInt()
 		if !ok {
 			var err error
-			if v, err = r.ReadInt(); err != nil {
+			if v, err = r.ReadIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -4785,11 +4785,11 @@ func (d *TopOfBookImpliedDecoder) decodeTopOfBookImpliedMDIncGrpElem(r *fastcore
 	pm <<= 1
 	m.SecurityIDSource = "M"
 
-	if !r.TryReadNull() {
+	{
 		dExp, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if dExp, null, err = r.ReadNullableInt(); err != nil {
+			if dExp, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -4797,7 +4797,7 @@ func (d *TopOfBookImpliedDecoder) decodeTopOfBookImpliedMDIncGrpElem(r *fastcore
 			dMant, ok := r.TryReadInt()
 			if !ok {
 				var err error
-				if dMant, err = r.ReadInt(); err != nil {
+				if dMant, err = r.ReadIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -4818,11 +4818,11 @@ func (d *TopOfBookImpliedDecoder) decodeTopOfBookImpliedMDIncGrpElem(r *fastcore
 			m.HasMDEntryPx = true
 		}
 	}
-	if !r.TryReadNull() {
+	{
 		dExp, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if dExp, null, err = r.ReadNullableInt(); err != nil {
+			if dExp, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -4830,7 +4830,7 @@ func (d *TopOfBookImpliedDecoder) decodeTopOfBookImpliedMDIncGrpElem(r *fastcore
 			dMant, ok := r.TryReadInt()
 			if !ok {
 				var err error
-				if dMant, err = r.ReadInt(); err != nil {
+				if dMant, err = r.ReadIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -4855,7 +4855,7 @@ func (d *TopOfBookImpliedDecoder) decodeTopOfBookImpliedMDIncGrpElem(r *fastcore
 		v, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableInt(); err != nil {
+			if v, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -4884,7 +4884,7 @@ func (d *TopOfBookImpliedDecoder) decodeTopOfBookImpliedMDIncGrpElem(r *fastcore
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -4919,7 +4919,7 @@ func (d *TopOfBookImpliedDecoder) Decode(r *fastcore.Reader, m *TopOfBookImplied
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return err
 		}
 	}
@@ -4995,7 +4995,7 @@ func (d *FlexibleInstrumentUpdateDecoder) decodeFlexibleInstrumentUpdate(r *fast
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -5018,7 +5018,7 @@ func (d *FlexibleInstrumentUpdateDecoder) decodeFlexibleInstrumentUpdate(r *fast
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -5042,7 +5042,7 @@ func (d *FlexibleInstrumentUpdateDecoder) decodeFlexibleInstrumentUpdate(r *fast
 		v, ok := r.TryReadInt()
 		if !ok {
 			var err error
-			if v, err = r.ReadInt(); err != nil {
+			if v, err = r.ReadIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -5064,7 +5064,7 @@ func (d *FlexibleInstrumentUpdateDecoder) decodeFlexibleInstrumentUpdate(r *fast
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -5074,7 +5074,7 @@ func (d *FlexibleInstrumentUpdateDecoder) decodeFlexibleInstrumentUpdate(r *fast
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -5084,17 +5084,17 @@ func (d *FlexibleInstrumentUpdateDecoder) decodeFlexibleInstrumentUpdate(r *fast
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
 		m.MaturityDate = v
 	}
-	if !r.TryReadNull() {
+	{
 		exp, null, ok := r.TryReadNullableInt()
 		if !ok {
 			var err error
-			if exp, null, err = r.ReadNullableInt(); err != nil {
+			if exp, null, err = r.ReadNullableIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -5102,7 +5102,7 @@ func (d *FlexibleInstrumentUpdateDecoder) decodeFlexibleInstrumentUpdate(r *fast
 			mant, ok := r.TryReadInt()
 			if !ok {
 				var err error
-				if mant, err = r.ReadInt(); err != nil {
+				if mant, err = r.ReadIntSlow(); err != nil {
 					return err
 				}
 			}
@@ -5114,7 +5114,7 @@ func (d *FlexibleInstrumentUpdateDecoder) decodeFlexibleInstrumentUpdate(r *fast
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -5127,7 +5127,7 @@ func (d *FlexibleInstrumentUpdateDecoder) decodeFlexibleInstrumentUpdate(r *fast
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -5140,7 +5140,7 @@ func (d *FlexibleInstrumentUpdateDecoder) decodeFlexibleInstrumentUpdate(r *fast
 		v, null, ok := r.TryReadNullableUint()
 		if !ok {
 			var err error
-			if v, null, err = r.ReadNullableUint(); err != nil {
+			if v, null, err = r.ReadNullableUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -5153,7 +5153,7 @@ func (d *FlexibleInstrumentUpdateDecoder) decodeFlexibleInstrumentUpdate(r *fast
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -5181,7 +5181,7 @@ func (d *FlexibleInstrumentUpdateDecoder) decodeFlexibleInstrumentUpdate(r *fast
 		v, ok := r.TryReadInt()
 		if !ok {
 			var err error
-			if v, err = r.ReadInt(); err != nil {
+			if v, err = r.ReadIntSlow(); err != nil {
 				return err
 			}
 		}
@@ -5193,7 +5193,7 @@ func (d *FlexibleInstrumentUpdateDecoder) decodeFlexibleInstrumentUpdateMarketSe
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return err
 		}
 	}
@@ -5201,7 +5201,7 @@ func (d *FlexibleInstrumentUpdateDecoder) decodeFlexibleInstrumentUpdateMarketSe
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return err
 			}
 		}
@@ -5229,7 +5229,7 @@ func (d *FlexibleInstrumentUpdateDecoder) Decode(r *fastcore.Reader, m *Flexible
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return err
 		}
 	}
@@ -5687,7 +5687,7 @@ func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return nil, err
 		}
 	}
@@ -5696,7 +5696,7 @@ func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return nil, err
 			}
 		}

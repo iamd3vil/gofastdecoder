@@ -52,24 +52,24 @@ func timestampExpr(vExpr, unit string) string {
 
 // emitTryReadUint writes code that reads an unsigned wire value into vVar.
 func emitTryReadUint(b *strings.Builder, vVar string) {
-	fmt.Fprintf(b, "%s, ok := r.TryReadUint()\nif !ok {\n\tvar err error\n\tif %s, err = r.ReadUint(); err != nil {\n\t\treturn err\n\t}\n}\n", vVar, vVar)
+	fmt.Fprintf(b, "%s, ok := r.TryReadUint()\nif !ok {\n\tvar err error\n\tif %s, err = r.ReadUintSlow(); err != nil {\n\t\treturn err\n\t}\n}\n", vVar, vVar)
 }
 
 // emitTryReadNullableUint writes code that reads a nullable unsigned wire value
 // into vVar and nullVar.
 func emitTryReadNullableUint(b *strings.Builder, vVar, nullVar string) {
-	fmt.Fprintf(b, "%s, %s, ok := r.TryReadNullableUint()\nif !ok {\n\tvar err error\n\tif %s, %s, err = r.ReadNullableUint(); err != nil {\n\t\treturn err\n\t}\n}\n", vVar, nullVar, vVar, nullVar)
+	fmt.Fprintf(b, "%s, %s, ok := r.TryReadNullableUint()\nif !ok {\n\tvar err error\n\tif %s, %s, err = r.ReadNullableUintSlow(); err != nil {\n\t\treturn err\n\t}\n}\n", vVar, nullVar, vVar, nullVar)
 }
 
 // emitTryReadInt writes code that reads a signed wire value into vVar.
 func emitTryReadInt(b *strings.Builder, vVar string) {
-	fmt.Fprintf(b, "%s, ok := r.TryReadInt()\nif !ok {\n\tvar err error\n\tif %s, err = r.ReadInt(); err != nil {\n\t\treturn err\n\t}\n}\n", vVar, vVar)
+	fmt.Fprintf(b, "%s, ok := r.TryReadInt()\nif !ok {\n\tvar err error\n\tif %s, err = r.ReadIntSlow(); err != nil {\n\t\treturn err\n\t}\n}\n", vVar, vVar)
 }
 
 // emitTryReadNullableInt writes code that reads a nullable signed wire value
 // into vVar and nullVar.
 func emitTryReadNullableInt(b *strings.Builder, vVar, nullVar string) {
-	fmt.Fprintf(b, "%s, %s, ok := r.TryReadNullableInt()\nif !ok {\n\tvar err error\n\tif %s, %s, err = r.ReadNullableInt(); err != nil {\n\t\treturn err\n\t}\n}\n", vVar, nullVar, vVar, nullVar)
+	fmt.Fprintf(b, "%s, %s, ok := r.TryReadNullableInt()\nif !ok {\n\tvar err error\n\tif %s, %s, err = r.ReadNullableIntSlow(); err != nil {\n\t\treturn err\n\t}\n}\n", vVar, nullVar, vVar, nullVar)
 }
 
 // emitInlineUint emits a specialized decode block for an unsigned scalar field
@@ -141,12 +141,11 @@ func emitInlineUint(op ast.OpKind, typ ast.BaseType, optional, hasInit bool, ini
 		fmt.Fprintf(&b, "v, present, err := fastcore.ResolveUintAbsent(%t, %t, %s, &d.%s)\nif err != nil {\nreturn err\n}\nif present {\n%s\n}\n}\npm <<= 1", optional, hasInit, initExpr, slot, assign("v"))
 
 	case ast.Delta:
+		b.WriteString("{\n")
 		if optional {
-			b.WriteString("if !r.TryReadNull() {\n")
 			emitTryReadNullableInt(&b, "dv", "null")
 			b.WriteString("if !null {\n")
 		} else {
-			b.WriteString("{\n")
 			emitTryReadInt(&b, "dv")
 		}
 		fmt.Fprintf(&b, "var base uint64\nif d.%s.State == fastcore.Assigned {\nbase = d.%s.Val\n} else {\nvar err error\nif base, err = fastcore.ResolveUintDeltaBase(&d.%s, %t, %s); err != nil {\nreturn err\n}\n}\nv := uint64(int64(base) + dv)\nd.%s.State, d.%s.Val = fastcore.Assigned, v\n%s\n", slot, slot, slot, hasInit, initExpr, slot, slot, assign("v"))
@@ -228,12 +227,11 @@ func emitInlineInt(op ast.OpKind, typ ast.BaseType, optional, hasInit bool, init
 		fmt.Fprintf(&b, "v, present, err := fastcore.ResolveIntAbsent(%t, %t, %s, &d.%s)\nif err != nil {\nreturn err\n}\nif present {\n%s\n}\n}\npm <<= 1", optional, hasInit, initExpr, slot, assign("v"))
 
 	case ast.Delta:
+		b.WriteString("{\n")
 		if optional {
-			b.WriteString("if !r.TryReadNull() {\n")
 			emitTryReadNullableInt(&b, "dv", "null")
 			b.WriteString("if !null {\n")
 		} else {
-			b.WriteString("{\n")
 			emitTryReadInt(&b, "dv")
 		}
 		fmt.Fprintf(&b, "var base int64\nif d.%s.State == fastcore.Assigned {\nbase = d.%s.Val\n} else {\nvar err error\nif base, err = fastcore.ResolveIntDeltaBase(&d.%s, %t, %s); err != nil {\nreturn err\n}\n}\nv := base + dv\nd.%s.State, d.%s.Val = fastcore.Assigned, v\n%s\n", slot, slot, slot, hasInit, initExpr, slot, slot, assign("v"))
@@ -250,14 +248,13 @@ func emitInlineInt(op ast.OpKind, typ ast.BaseType, optional, hasInit bool, init
 // with OpNone.
 func emitInlineDecimalNone(field string, optional bool) string {
 	var b strings.Builder
+	b.WriteString("{\n")
 	if optional {
-		b.WriteString("if !r.TryReadNull() {\n")
 		emitTryReadNullableInt(&b, "exp", "null")
 		b.WriteString("if !null {\n")
 		emitTryReadInt(&b, "mant")
 		fmt.Fprintf(&b, "m.%s = fastcore.Decimal{Mant: mant, Exp: int32(exp)}\nm.Has%s = true\n}\n}", field, field)
 	} else {
-		b.WriteString("{\n")
 		emitTryReadInt(&b, "exp")
 		emitTryReadInt(&b, "mant")
 		fmt.Fprintf(&b, "m.%s = fastcore.Decimal{Mant: mant, Exp: int32(exp)}\n}", field)
@@ -291,12 +288,11 @@ func emitInlineDecimalDefault(field string, optional, hasInit bool, initMant, in
 // with OpDelta.
 func emitInlineDecimalDelta(field string, optional, hasInit bool, initMant, initExp, slot string) string {
 	var b strings.Builder
+	b.WriteString("{\n")
 	if optional {
-		b.WriteString("if !r.TryReadNull() {\n")
 		emitTryReadNullableInt(&b, "dExp", "null")
 		b.WriteString("if !null {\n")
 	} else {
-		b.WriteString("{\n")
 		emitTryReadInt(&b, "dExp")
 	}
 	emitTryReadInt(&b, "dMant")
@@ -379,6 +375,7 @@ func emitInlineBytesNone(field string, typ ast.BaseType, optional bool) string {
 	}
 	return b.String()
 }
+
 // emitInlineIntThen mirrors emitInlineInt, except the exponent's PMAP shift
 // happens before calling onPresent so a nested mantissa operator reads the
 // next PMAP bit in order.

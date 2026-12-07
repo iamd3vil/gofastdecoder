@@ -30,6 +30,10 @@ func (r *Reader) TryReadBitGroup64() (bits uint64, numBits int, ok bool) {
 	return 0, 0, false
 }
 
+// ReadBitGroup64Slow decodes a multi-byte (or empty-buffer) <=63-bit bit group.
+// Generated decoders call it after TryReadBitGroup64 returns ok=false.
+func (r *Reader) ReadBitGroup64Slow() (uint64, int, error) { return r.readBitGroup64Slow() }
+
 // ReadBitGroup64 reads one SBIT entity whose payload fits in 63 bits and
 // returns its data bits left-aligned in bits along with the available bit count.
 // If the wire entity spans more than 9 bytes, remaining bytes are consumed and

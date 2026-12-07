@@ -25,7 +25,7 @@ func (d *LevelDecoder) decodeLevel(r *fastcore.Reader, m *Level) error {
 		bgBits, bgN, ok := r.TryReadBitGroup64()
 		if !ok {
 			var err error
-			if bgBits, bgN, err = r.ReadBitGroup64(); err != nil {
+			if bgBits, bgN, err = r.ReadBitGroup64Slow(); err != nil {
 				return err
 			}
 		}
@@ -97,7 +97,7 @@ func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
 	pm, ok := r.TryReadPMAP64()
 	if !ok {
 		var err error
-		if pm, err = r.ReadPMAP64(); err != nil {
+		if pm, err = r.ReadPMAP64Slow(); err != nil {
 			return nil, err
 		}
 	}
@@ -106,7 +106,7 @@ func (rt *Router) Decode(r *fastcore.Reader) (Message, error) {
 		v, ok := r.TryReadUint()
 		if !ok {
 			var err error
-			if v, err = r.ReadUint(); err != nil {
+			if v, err = r.ReadUintSlow(); err != nil {
 				return nil, err
 			}
 		}

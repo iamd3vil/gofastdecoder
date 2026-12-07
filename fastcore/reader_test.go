@@ -158,7 +158,7 @@ func TestOverlongNullableASCII(t *testing.T) {
 }
 
 func TestTryReadPrimitives(t *testing.T) {
-	r := NewReader([]byte{0x85, 0xFE, 0x80, 0x81, 0x80, 0x81, 0xFE, 0x80})
+	r := NewReader([]byte{0x85, 0xFE, 0x80, 0x81, 0x80, 0x81, 0xFE})
 	if v, ok := r.TryReadUint(); !ok || v != 5 {
 		t.Fatalf("TryReadUint = (%d,%v), want (5,true)", v, ok)
 	}
@@ -179,9 +179,6 @@ func TestTryReadPrimitives(t *testing.T) {
 	}
 	if v, null, ok := r.TryReadNullableInt(); !ok || null || v != -2 {
 		t.Fatalf("TryReadNullableInt -2 = (%d,%v,%v), want (-2,false,true)", v, null, ok)
-	}
-	if !r.TryReadNull() {
-		t.Fatalf("TryReadNull = false, want true")
 	}
 	if r.Remaining() != 0 {
 		t.Fatalf("remaining = %d, want 0", r.Remaining())
