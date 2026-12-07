@@ -846,6 +846,9 @@ func (g *generator) bytesFieldStep(slotPrefix string, f *ast.Field, optional boo
 			Optional, UsePMAP64 bool
 		}{Field: fname, Assign: strconv.Quote(f.Op.Initial), Optional: optional, UsePMAP64: pmMode == pmapUint64})
 	}
+	if f.Op.Kind == ast.NoOp && pmMode != pmapFull {
+		return emitInlineBytesNone(fname, f.Type, optional), nil
+	}
 	var slotExpr string
 	if opUsesSlot(f.Op.Kind) {
 		slot := g.addSlot(slotPrefix+fname, f)

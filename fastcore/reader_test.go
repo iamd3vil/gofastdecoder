@@ -195,6 +195,27 @@ func TestTryReadPrimitives(t *testing.T) {
 	if v, err := r.ReadUint(); err != nil || v != 130 {
 		t.Fatalf("ReadUint fallback = (%d,%v), want (130,nil)", v, err)
 	}
+
+	// Single-byte ASCII & ByteVector TryRead helpers.
+	r.Reset([]byte{0xC2, 0x80, 0x80, 0xC1, 0x83, 'x', 'y', 'z'})
+	if s, ok := r.TryReadASCII(); !ok || s != "B" {
+		t.Fatalf("TryReadASCII B = (%q,%v)", s, ok)
+	}
+	if s, ok := r.TryReadASCII(); !ok || s != "" {
+		t.Fatalf("TryReadASCII empty = (%q,%v)", s, ok)
+	}
+	if s, null, ok := r.TryReadNullableASCII(); !ok || !null || s != "" {
+		t.Fatalf("TryReadNullableASCII null = (%q,%v,%v)", s, null, ok)
+	}
+	if s, null, ok := r.TryReadNullableASCII(); !ok || null || s != "A" {
+		t.Fatalf("TryReadNullableASCII A = (%q,%v,%v)", s, null, ok)
+	}
+	if b, ok := r.TryReadByteVector(); !ok || string(b) != "xyz" {
+		t.Fatalf("TryReadByteVector = (%q,%v)", b, ok)
+	}
+	if r.Remaining() != 0 {
+		t.Fatalf("remaining = %d, want 0", r.Remaining())
+	}
 }
 
 func TestReadPMAP64AndSkipPMAP(t *testing.T) {

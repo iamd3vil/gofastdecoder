@@ -14,6 +14,46 @@ type stringError string
 
 func (e stringError) Error() string { return string(e) }
 
+// asciiTable backs single-byte ASCII strings so TryReadASCII/ReadASCII return
+// 1-byte strings without touching r.scratch or calling runtime.slicebytetostring.
+const asciiTable = "\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f" +
+	"\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f" +
+	" !\"#$%&'()*+,-./0123456789:;<=>?" +
+	"@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_" +
+	"`abcdefghijklmnopqrstuvwxyz{|}~\x7f"
+
+// TryReadASCII decodes a single-byte mandatory ASCII entity inline without
+// allocation. When ok is false, the caller falls back to ReadASCII.
+func (r *Reader) TryReadASCII() (string, bool) {
+	if r.pos < len(r.buf) {
+		if b := r.buf[r.pos]; b >= 0x80 {
+			r.pos++
+			if b == 0x80 {
+				return "", true
+			}
+			c := b & 0x7f
+			return asciiTable[c : c+1], true
+		}
+	}
+	return "", false
+}
+
+// TryReadNullableASCII decodes a single-byte optional ASCII entity inline
+// without allocation. When ok is false, the caller falls back to ReadNullableASCII.
+func (r *Reader) TryReadNullableASCII() (s string, null, ok bool) {
+	if r.pos < len(r.buf) {
+		if b := r.buf[r.pos]; b >= 0x80 {
+			r.pos++
+			if b == 0x80 {
+				return "", true, true
+			}
+			c := b & 0x7f
+			return asciiTable[c : c+1], false, true
+		}
+	}
+	return "", false, false
+}
+
 // readASCIIBytes reads one ASCII entity and returns its decoded value bytes.
 // The result is backed by r.scratch and only valid until the next ASCII read
 // on r; callers that retain it must copy.
@@ -40,20 +80,47 @@ func (r *Reader) readASCIIBytes(nullable bool) (b []byte, null bool, err error) 
 	data := r.scratch[:n]
 	copy(data, buf[start:pos])
 	data[n-1] &= 0x7f
+	if data[0] != 0 {
+		return data, false, nil
+	}
 	return interpretASCII(data, nullable)
 }
 
 // ReadASCII reads a mandatory ASCII string.
 func (r *Reader) ReadASCII() (string, error) {
+	if s, ok := r.TryReadASCII(); ok {
+		return s, nil
+	}
 	b, _, err := r.readASCIIBytes(false)
-	return string(b), err
+	if err != nil {
+		return "", err
+	}
+	if len(b) == 1 {
+		c := b[0]
+		if c < 128 {
+			return asciiTable[c : c+1], nil
+		}
+	}
+	return string(b), nil
 }
 
 // ReadNullableASCII reads an optional ASCII string. A single all-zero entity
 // (byte 0x80) is NULL.
 func (r *Reader) ReadNullableASCII() (s string, null bool, err error) {
+	if s, null, ok := r.TryReadNullableASCII(); ok {
+		return s, null, nil
+	}
 	b, null, err := r.readASCIIBytes(true)
-	return string(b), null, err
+	if err != nil || null {
+		return "", null, err
+	}
+	if len(b) == 1 {
+		c := b[0]
+		if c < 128 {
+			return asciiTable[c : c+1], false, nil
+		}
+	}
+	return string(b), false, nil
 }
 
 // interpretASCII strips the zero-preamble from entity data bytes (§10.6.3),
@@ -88,6 +155,22 @@ func interpretASCII(data []byte, nullable bool) (b []byte, null bool, err error)
 		data = data[1:]
 	}
 	return data, false, nil
+}
+
+// TryReadByteVector decodes a mandatory byte vector with a single-byte length
+// preamble (0..127 bytes) inline without allocation.
+func (r *Reader) TryReadByteVector() ([]byte, bool) {
+	if r.pos < len(r.buf) {
+		if b := r.buf[r.pos]; b >= 0x80 {
+			end := r.pos + 1 + int(b&0x7f)
+			if end <= len(r.buf) {
+				start := r.pos + 1
+				r.pos = end
+				return r.buf[start:end], true
+			}
+		}
+	}
+	return nil, false
 }
 
 // ReadByteVector reads a mandatory byte vector: an unsigned length preamble

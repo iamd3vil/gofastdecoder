@@ -349,6 +349,36 @@ func emitInlineDecimalIndividual(field string, optional bool, expOp ast.OpKind, 
 	return emitInlineIntThen(expOp, ast.Int32, optional, expHas, expInit, expSlot, emitMant)
 }
 
+// emitInlineBytesNone emits a specialized decode block for a string or byte-vector
+// field with OpNone.
+func emitInlineBytesNone(field string, typ ast.BaseType, optional bool) string {
+	var b strings.Builder
+	switch typ {
+	case ast.ASCIIString:
+		b.WriteString("{\n")
+		if optional {
+			b.WriteString("v, null, ok := r.TryReadNullableASCII()\nif !ok {\n\tvar err error\n\tif v, null, err = r.ReadNullableASCII(); err != nil {\n\t\treturn err\n\t}\n}\n")
+			fmt.Fprintf(&b, "if !null {\n\tm.%s = v\n\tm.Has%s = true\n}\n}", field, field)
+		} else {
+			b.WriteString("v, ok := r.TryReadASCII()\nif !ok {\n\tvar err error\n\tif v, err = r.ReadASCII(); err != nil {\n\t\treturn err\n\t}\n}\n")
+			fmt.Fprintf(&b, "m.%s = v\n}", field)
+		}
+	case ast.ByteVector, ast.UnicodeString:
+		assign := "v"
+		if typ == ast.UnicodeString {
+			assign = "string(v)"
+		}
+		b.WriteString("{\n")
+		if optional {
+			b.WriteString("v, null, err := r.ReadNullableByteVector()\nif err != nil {\n\treturn err\n}\n")
+			fmt.Fprintf(&b, "if !null {\n\tm.%s = %s\n\tm.Has%s = true\n}\n}", field, assign, field)
+		} else {
+			b.WriteString("v, ok := r.TryReadByteVector()\nif !ok {\n\tvar err error\n\tif v, err = r.ReadByteVector(); err != nil {\n\t\treturn err\n\t}\n}\n")
+			fmt.Fprintf(&b, "m.%s = %s\n}", field, assign)
+		}
+	}
+	return b.String()
+}
 // emitInlineIntThen mirrors emitInlineInt, except the exponent's PMAP shift
 // happens before calling onPresent so a nested mantissa operator reads the
 // next PMAP bit in order.

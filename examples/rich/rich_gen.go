@@ -57,10 +57,15 @@ func (d *MarketDataDecoder) decodeMarketData(r *fastcore.Reader, m *MarketData) 
 		}
 		m.SendingTime = v
 	}
-	if v, present, err := fastcore.DecodeBytesBit(r, false, fastcore.OpNone, fastcore.ASCIIKind, false, false, nil, nil); err != nil {
-		return err
-	} else if present {
-		m.Symbol = string(v)
+	{
+		v, ok := r.TryReadASCII()
+		if !ok {
+			var err error
+			if v, err = r.ReadASCII(); err != nil {
+				return err
+			}
+		}
+		m.Symbol = v
 	}
 	{
 		exp, ok := r.TryReadInt()
@@ -128,9 +133,14 @@ func (d *MarketDataDecoder) decodeMarketDataStats(r *fastcore.Reader, m *MarketD
 		}
 		m.BidCount = v
 	}
-	if v, present, err := fastcore.DecodeBytesBit(r, false, fastcore.OpNone, fastcore.ByteVectorKind, false, false, nil, nil); err != nil {
-		return err
-	} else if present {
+	{
+		v, ok := r.TryReadByteVector()
+		if !ok {
+			var err error
+			if v, err = r.ReadByteVector(); err != nil {
+				return err
+			}
+		}
 		m.Payload = v
 	}
 	return nil
@@ -146,10 +156,15 @@ func (d *MarketDataDecoder) decodeMarketDataEntriesElem(r *fastcore.Reader, m *M
 		}
 		m.Action = v
 	}
-	if v, present, err := fastcore.DecodeBytesBit(r, false, fastcore.OpNone, fastcore.ASCIIKind, false, false, nil, nil); err != nil {
-		return err
-	} else if present {
-		m.EntryType = string(v)
+	{
+		v, ok := r.TryReadASCII()
+		if !ok {
+			var err error
+			if v, err = r.ReadASCII(); err != nil {
+				return err
+			}
+		}
+		m.EntryType = v
 	}
 	{
 		exp, ok := r.TryReadInt()

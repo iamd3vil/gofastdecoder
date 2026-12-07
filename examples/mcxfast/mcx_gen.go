@@ -31,14 +31,24 @@ func (d *MDPacketHeaderDecoder) decodeMDPacketHeader(r *fastcore.Reader, m *MDPa
 		}
 		m.SenderCompID = v
 	}
-	if v, present, err := fastcore.DecodeBytesBit(r, false, fastcore.OpNone, fastcore.ByteVectorKind, false, false, nil, nil); err != nil {
-		return err
-	} else if present {
+	{
+		v, ok := r.TryReadByteVector()
+		if !ok {
+			var err error
+			if v, err = r.ReadByteVector(); err != nil {
+				return err
+			}
+		}
 		m.PacketSeqNum = v
 	}
-	if v, present, err := fastcore.DecodeBytesBit(r, false, fastcore.OpNone, fastcore.ByteVectorKind, false, false, nil, nil); err != nil {
-		return err
-	} else if present {
+	{
+		v, ok := r.TryReadByteVector()
+		if !ok {
+			var err error
+			if v, err = r.ReadByteVector(); err != nil {
+				return err
+			}
+		}
 		m.SendingTime = v
 	}
 	return nil
@@ -2093,10 +2103,15 @@ func (d *ComplexInstrumentUpdateDecoder) decodeComplexInstrumentUpdate(r *fastco
 	}
 	m.SecurityIDSource = "M"
 
-	if v, present, err := fastcore.DecodeBytesBit(r, false, fastcore.OpNone, fastcore.ASCIIKind, false, false, nil, nil); err != nil {
-		return err
-	} else if present {
-		m.SecurityDesc = string(v)
+	{
+		v, ok := r.TryReadASCII()
+		if !ok {
+			var err error
+			if v, err = r.ReadASCII(); err != nil {
+				return err
+			}
+		}
+		m.SecurityDesc = v
 	}
 	m.SecurityType = SecurityType(2)
 
@@ -5035,10 +5050,15 @@ func (d *FlexibleInstrumentUpdateDecoder) decodeFlexibleInstrumentUpdate(r *fast
 	}
 	m.SecurityIDSource = "M"
 
-	if v, present, err := fastcore.DecodeBytesBit(r, false, fastcore.OpNone, fastcore.ASCIIKind, false, false, nil, nil); err != nil {
-		return err
-	} else if present {
-		m.SecurityDesc = string(v)
+	{
+		v, ok := r.TryReadASCII()
+		if !ok {
+			var err error
+			if v, err = r.ReadASCII(); err != nil {
+				return err
+			}
+		}
+		m.SecurityDesc = v
 	}
 	{
 		v, ok := r.TryReadUint()
